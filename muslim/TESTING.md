@@ -58,3 +58,12 @@ content is badged 🌐 in the UI. Offline badge verified in QA.
 - Tafsir/word meanings and a bundled offline mushaf are not included; translations load
   via API. EN/FR translate navigation/headings; religious content stays Arabic.
 - Admin content management is local-only until Supabase is connected.
+
+## v3.0.0 QA (2026-12-30)
+Chromium mobile emulation 360×740 + 412×915, recorded API fixtures:
+46/46 passed — free banner, today page, tracker 5/5 + streak + qada +/done,
+zakat (100,000 cash, gold 1,000/g → nisab 85,000 → due 2,500), sleep routine 3/9,
+league points, Daily Mix 8 items, speed control, party room code + scene,
+2048/memory/flags playable, profile banner/style saved + crown,
+Quran/adhkar intact, no horizontal overflow, zero page errors.
+Screenshots: screenshots/today-360.png, audio-mix-360.png, games-412.png.

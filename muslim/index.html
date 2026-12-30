@@ -83,6 +83,11 @@
       <div class="progress"><div id="quranProgress"></div></div>
       <button class="btn primary" id="continueBtn" data-i18n="continue">متابعة</button>
     </article>
+    <article class="card free-banner"><h3>🎉 كل المميزات مجانية — بلا إعلانات وبلا Pro</h3>
+      <p>تتبّع الصلاة والقضاء، حاسبة الزكاة، ورد قبل النوم، Daily Mix، الاستماع الجماعي، الدوريات، الألعاب، التاج والتخصيص، سرعة التشغيل والتنزيل — كلها مجاناً للجميع.</p>
+      <div class="row wrap"><button class="btn gold" onclick="go('today')">🌙 عبادتي اليوم</button>
+      <button class="btn ghost" onclick="go('games')">🎮 الألعاب</button>
+      <button class="btn ghost" onclick="go('audio')">🎧 Daily Mix</button></div></article>
     <h2 class="section-title" data-i18n="quickAccess">وصول سريع</h2>
     <div class="quick-grid" id="quickGrid"></div>
     <article class="card">
@@ -136,6 +141,34 @@
       <p id="audioStatus" class="muted"></p>
       <h3 data-i18n="history">سجل الاستماع</h3><div id="audioHistory" class="list"></div>
     </div>
+    <div class="card"><h3>🎧 Daily Mix — قائمة اليوم</h3><div id="mixBox"></div></div>
+    <div class="card"><h3>🤝 الاستماع الجماعي Party</h3><div id="partyBox"></div></div>
+  </section>
+
+  <!-- TODAY / MY WORSHIP -->
+  <section class="page" id="page-today">
+    <h2 class="section-title">🌙 عبادتي — كلها مجانية</h2>
+    <div class="card"><h3>🕌 تتبّع الصلوات والقضاء</h3><div id="trackerBox"></div></div>
+    <div class="card"><h3>🏆 الدوري الأسبوعي والإنجازات</h3><div id="leagueBox"></div></div>
+    <div class="card"><h3>🌙 ورد قبل النوم</h3><div id="sleepBox"></div></div>
+    <div class="card"><h3>🧮 حاسبة الزكاة</h3>
+      <label class="fld">النقد والمدخرات <input id="zkCash" type="number" min="0" inputmode="decimal" placeholder="0"></label>
+      <div class="row wrap"><label class="fld grow">الذهب (غرام) <input id="zkGoldG" type="number" min="0" inputmode="decimal" placeholder="0"></label>
+      <label class="fld grow">سعر غرام الذهب اليوم <input id="zkGoldP" type="number" min="0" inputmode="decimal" placeholder="مثال: 8000"></label></div>
+      <div class="row wrap"><label class="fld grow">الفضة (غرام) <input id="zkSilverG" type="number" min="0" inputmode="decimal" placeholder="0"></label>
+      <label class="fld grow">سعر غرام الفضة <input id="zkSilverP" type="number" min="0" inputmode="decimal" placeholder="0"></label></div>
+      <label class="fld">عروض التجارة (قيمة البضاعة) <input id="zkTrade" type="number" min="0" inputmode="decimal" placeholder="0"></label>
+      <label class="fld">ديون عليك تُخصم <input id="zkDebts" type="number" min="0" inputmode="decimal" placeholder="0"></label>
+      <button class="btn primary" id="zakatBtn">احسب الزكاة</button>
+      <p id="zakatResult" class="big-ar"></p>
+      <p class="note">حاسبة تعليمية: النصاب 85 غرام ذهب، والمقدار 2.5% إذا حال الحول على المال. للحالات الخاصة راجع عالماً موثوقاً — ليست فتوى.</p>
+    </div>
+  </section>
+
+  <!-- GAMES -->
+  <section class="page" id="page-games">
+    <h2 class="section-title">🎮 ألعاب خفيفة</h2>
+    <div class="card"><div id="gamesBox"></div></div>
   </section>
 
   <!-- ADHKAR -->
@@ -217,6 +250,7 @@
   <section class="page" id="page-profile">
     <h2 class="section-title" data-i18n="profile">حسابي</h2>
     <div class="card" id="authCard"></div>
+    <div class="card"><h3>👑 تخصيص ملفي (مجاني)</h3><div id="profileStyleBox"></div></div>
     <div class="card">
       <h3 data-i18n="myData">بياناتي</h3>
       <div id="myData"></div>
@@ -243,12 +277,13 @@
   <div class="sheet-card">
     <div class="row"><h3 class="grow" data-i18n="more">المزيد</h3><button class="icon-btn" id="moreClose" aria-label="إغلاق">✕</button></div>
     <div class="quick-grid" id="moreGrid"></div>
-    <p class="muted center">MUSLIM | مُسْلِم — الإصدار <span id="appVersion">2.0.0</span><br>القرآن من AlQuran Cloud • المواقيت من Aladhan</p>
+    <p class="muted center">MUSLIM | مُسْلِم — الإصدار <span id="appVersion">3.0.0</span><br>القرآن من AlQuran Cloud • المواقيت من Aladhan</p>
   </div>
 </div>
 <nav class="bottom-nav" id="bottomNav" aria-label="التنقل الرئيسي"></nav>
 <div id="toast" class="toast" role="status"></div>
 <script src="config.js" onerror="void 0"></script>
 <script src="app.js"></script>
+<script src="features.js"></script>
 </body>
 </html>

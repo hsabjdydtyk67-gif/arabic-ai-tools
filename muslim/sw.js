@@ -1,8 +1,8 @@
-/* MUSLIM | مُسْلِم service worker v2.0.0 — offline shell + runtime cache.
+/* MUSLIM | مُسْلِم service worker v3.0.0 — offline shell + runtime cache.
    Shell (HTML/CSS/JS/logo) works offline after first visit.
    Quran text, prayer times and audio need internet on first load, then are runtime-cached. */
-const SHELL = 'muslim-shell-v2', RUNTIME = 'muslim-runtime-v2';
-const ASSETS = ['./', './index.html', './styles.css', './app.js', './config.js', './manifest.webmanifest', './logo.svg', './logo.svg'];
+const SHELL = 'muslim-shell-v3', RUNTIME = 'muslim-runtime-v3';
+const ASSETS = ['./', './index.html', './styles.css', './app.js', './features.js', './config.js', './manifest.webmanifest', './logo.svg', './logo.svg'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(SHELL).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));

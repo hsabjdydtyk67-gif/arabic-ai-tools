@@ -85,3 +85,11 @@ load it is cached for offline use. Adhkar, library, lessons and quizzes work ful
 Arabic is the primary, fully-polished RTL interface. English/French translate the main
 navigation and headings and flip the layout to LTR; religious content (adhkar, articles,
 lessons) remains in Arabic, as is standard for such content.
+
+## v3.0.0 — كل المميزات مجانية (أفكار مستوحاة من MuslyWave، تنفيذ أصلي)
+بلا Pro وبلا إعلانات: تتبّع الصلوات الخمس مع السلسلة وعدّاد القضاء وسجل 14 يوماً،
+حاسبة زكاة تعليمية (نصاب 85غ ذهب، 2.5%)، ورد قبل النوم موجّه، Daily Mix يومي
+(8 سور بقرّاء مختلفين، قائمة تشغيل، سرعة وتنزيل مجاناً)، استماع جماعي Party
+(رمز غرفة + مشاهد وأصوات محيطة مولّدة WebAudio؛ المزامنة بين الأجهزة تتفعل بعد
+ربط Supabase)، دوري أسبوعي محلي ونقاط وشارات، ألعاب (2048، ذاكرة، أعلام، ثعبان)،
+وتخصيص ملف مجاني (إطار، لون وخط الاسم، خلفية، تاج 👑).

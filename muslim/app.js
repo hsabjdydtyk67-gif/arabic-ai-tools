@@ -1,5 +1,5 @@
 'use strict';
-/* MUSLIM | مُسْلِم v2.0.0 — client app. Quran text/audio & prayer times from verified public APIs; never generated. */
+/* MUSLIM | مُسْلِم v3.0.0 — client app. Quran text/audio & prayer times from verified public APIs; never generated. */
 const $=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem('muslim:'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('muslim:'+k,JSON.stringify(v))}catch(e){}}};
 const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
