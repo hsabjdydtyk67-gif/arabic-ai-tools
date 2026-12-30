@@ -1,13 +1,18 @@
-/* ANIME X app — router & pages. Version 1.0.0 */
+/* ANIME X app — router & pages. Version 2.0.0 (streaming platform) */
 (function(){
 const view=document.getElementById('view');
 const GENRES=['Action','Adventure','Comedy','Drama','Fantasy','Horror','Mecha','Music','Mystery','Psychological','Romance','Sci-Fi','Slice of Life','Sports','Supernatural','Thriller'];
-const NAV=[['home','🏠'],['anime','🎬'],['manga','📚'],['manhwa','📖'],['calendar','🗓️'],['mylist','⭐'],['downloads','⬇️'],['profile','👤']];
+const NAV=[['home','🏠','home'],['anime','🎬','anime'],['manga','📚','manga'],['calendar','🗓️','calendar'],
+['mylist','⭐','library'],['notifications','🔔','notifications'],['profile','👤','profile']];
+const DRAWER=[['home','🏠','home'],['discover','🧭','discover'],['anime','🎬','anime'],['manga','📚','manga'],
+['manhwa','📖','manhwa'],['manhua','🐉','manhua'],['calendar','🗓️','calendar'],['mylist','⭐','library'],
+['downloads','⬇️','downloads'],['notifications','🔔','notifications'],['search','🔍','search'],
+['settings','⚙️','settings_title'],['profile','👤','profile']];
 function renderNav(route){
-  document.getElementById('topnav').innerHTML=NAV.map(([r])=>
-    `<a href="#/${r}" class="${route===r?'active':''}">${I18N.t(r)}</a>`).join('');
-  document.getElementById('bottomnav').innerHTML=NAV.map(([r,ic])=>
-    `<a href="#/${r}" class="${route===r?'active':''}" aria-label="${I18N.t(r)}"><span class="ic">${ic}</span>${I18N.t(r)}</a>`).join('');
+  document.getElementById('topnav').innerHTML=DRAWER.slice(0,8).map(([r,,label])=>
+    `<a href="#/${r}" class="${route===r?'active':''}">${I18N.t(label)}</a>`).join('');
+  document.getElementById('bottomnav').innerHTML=NAV.map(([r,ic,label])=>
+    `<a href="#/${r}" class="${route===r?'active':''}" aria-label="${I18N.t(label)}"><span class="ic">${ic}</span>${I18N.t(label)}</a>`).join('');
   const u=Store.user();
   document.getElementById('btn-profile').textContent=u?u.avatar:'👤';
   const ann=Store.state.admin.announcement;
@@ -15,7 +20,20 @@ function renderNav(route){
   annEl.hidden=!ann;annEl.textContent=ann?'📢 '+ann:'';
   updateNotifDot();
 }
-function setView(html){view.innerHTML=html;view.focus({preventScroll:true});window.scrollTo(0,0);}
+function openDrawer(){
+  const u=Store.user();
+  const items=[...DRAWER];
+  if(u&&u.role==='admin')items.push(['admin','🛡️','admin']);
+  UI.sheet(`<h2>☰ ${I18N.t('menu')}</h2>
+  <div class="drawer-grid">${items.map(([r,ic,label])=>
+    `<a class="drawer-item" href="#/${r}" onclick="UI.closeSheet()"><span>${ic}</span>${I18N.t(label)}</a>`).join('')}</div>
+  <h3 style="margin:18px 0 10px">🏷️ ${I18N.t('genre_explore')}</h3>
+  <div class="tabs" style="flex-wrap:wrap">${GENRES.map(g=>
+    `<button onclick="UI.closeSheet();location.hash='#/anime?genre=${encodeURIComponent(g)}'">${g}</button>`).join('')}</div>`);
+}
+function setView(html){view.innerHTML=html;view.classList.remove('page-in');
+  void view.offsetWidth;view.classList.add('page-in');
+  view.focus({preventScroll:true});window.scrollTo(0,0);}
 function continueItems(kind){
   const src=kind==='watch'?Store.state.watchProgress:Store.state.readProgress;
   return Object.values(src).sort((a,b)=>b.updatedAt-a.updatedAt).slice(0,12);
@@ -29,59 +47,126 @@ function progressExtra(kind){
     return `<div class="card-sub">${label}${pct?' · '+pct+'%':''}</div>${pct?`<div class="progress"><i style="width:${pct}%"></i></div>`:''}`;
   };
 }
+function currentSeason(){
+  const m=new Date().getMonth();
+  return {season:['WINTER','WINTER','SPRING','SPRING','SPRING','SUMMER','SUMMER','SUMMER','FALL','FALL','FALL','WINTER'][m],
+          year:new Date().getFullYear()};
+}
 async function pageHome(){
-  setView(UI.loading(8));
+  setView(UI.skeletonRail(I18N.t('trending'))+UI.skeletonRail(I18N.t('popular_week')));
   try{
-    const[trending,popular,updated,upcoming,manga,manhwa,airing]=await Promise.all([
+    const cs=currentSeason();
+    const[trending,popularWeek,popular,topRated,newReleases,recentlyAdded,updated,upcoming,
+          manga,manhwa,updatedManga,updatedManhwa,seasonal,newEps,upcomingEps]=await Promise.all([
       API.list({type:'ANIME',sort:['TRENDING_DESC']}),
+      API.list({type:'ANIME',sort:['POPULARITY_DESC'],status:'RELEASING'}),
       API.list({type:'ANIME',sort:['POPULARITY_DESC']}),
+      API.list({type:'ANIME',sort:['SCORE_DESC']}),
+      API.list({type:'ANIME',sort:['START_DATE_DESC'],status:'RELEASING'}),
+      API.list({type:'ANIME',sort:['POPULARITY_DESC'],year:cs.year}),
       API.list({type:'ANIME',sort:['UPDATED_AT_DESC'],status:'RELEASING'}),
       API.list({type:'ANIME',sort:['POPULARITY_DESC'],status:'NOT_YET_RELEASED'}),
       API.list({type:'MANGA',sort:['POPULARITY_DESC'],country:'JP'}),
       API.list({type:'MANGA',sort:['POPULARITY_DESC'],country:'KR'}),
-      API.airing(2).catch(()=>[])
+      API.list({type:'MANGA',sort:['UPDATED_AT_DESC'],country:'JP',status:'RELEASING'}),
+      API.list({type:'MANGA',sort:['UPDATED_AT_DESC'],country:'KR',status:'RELEASING'}),
+      API.list({type:'ANIME',sort:['POPULARITY_DESC'],season:cs.season,year:cs.year}),
+      API.recentAiring(3).catch(()=>[]),
+      API.airing(7).catch(()=>[])
     ]);
     const featuredIds=Store.state.admin.featuredIds;
-    const hero=trending.find(m=>featuredIds.includes(m.id))||trending.find(m=>m.banner)||trending[0];
-    const cw=continueItems('watch').map(p=>p.snapshot);
+    let featured=trending.filter(m=>featuredIds.includes(m.id));
+    if(featured.length<3)featured=[...featured,...trending.filter(m=>m.banner&&!featured.includes(m))];
+    featured=featured.slice(0,5);
+    if(!featured.length&&trending[0])featured=[trending[0]];
+    const progress=Object.values(Store.state.watchProgress).sort((a,b)=>b.updatedAt-a.updatedAt);
+    const cw=progress.filter(p=>p.position>5&&(!p.duration||p.position<p.duration*0.95)).slice(0,12).map(p=>p.snapshot);
+    const recentlyWatched=progress.slice(0,12).map(p=>p.snapshot);
     const cr=continueItems('read').map(p=>p.snapshot);
+    const myList=Object.values(Store.state.lists).sort((a,b)=>b.addedAt-a.addedAt).map(e=>e.snapshot);
     const myGenres=[...new Set(Object.values(Store.state.lists).flatMap(e=>e.snapshot.genres||[]))];
     let recommended=popular;
     if(myGenres.length){
       try{recommended=await API.list({type:'ANIME',sort:['SCORE_DESC'],genre:myGenres[0]});}catch(e){}
     }
-    const recentEps=[...airing].sort((a,b)=>b.airingAt-a.airingAt).slice(0,12).map(s=>s.media);
+    const dedupeEps=list=>{const seen=new Set();const out=[];
+      for(const s of list){if(!seen.has(s.media.id)){seen.add(s.media.id);
+        out.push(Object.assign({},s.media,{_ep:s.episode,_at:s.airingAt}));}}return out;};
+    const newEpMedia=dedupeEps(newEps);
+    const upcomingEpMedia=dedupeEps(upcomingEps);
+    const epExtra=item=>item._ep?`<div class="card-sub">🗓️ ${I18N.t('episode')} ${item._ep} · ${new Date(item._at*1000).toLocaleDateString(I18N.lang==='ar'?'ar-EG':I18N.lang,{day:'numeric',month:'short'})}</div>`:'';
     setView(`
-    ${hero?`<section class="hero">${hero.banner||hero.cover?`<img class="bg" src="${UI.esc(hero.banner||hero.cover)}" alt="">`:''}
-      <div class="hero-body"><div class="kicker">🔥 ${I18N.t('featured')} · ${I18N.t('trending')}</div>
-      <h1>${UI.esc(UI.title(hero))}</h1>
-      <div class="meta-row">${hero.score?`<span class="chip gold">★ ${(hero.score/10).toFixed(1)}</span>`:''}
-      ${hero.year?`<span class="chip">${hero.year}</span>`:''}
-      ${(hero.genres||[]).slice(0,3).map(g=>`<span class="chip">${UI.esc(g)}</span>`).join('')}
-      ${hero.episodes?`<span class="chip">${hero.episodes} ${I18N.t('episodes')}</span>`:''}</div>
-      <p>${UI.esc(hero.description||'')}</p>
-      <div class="btn-row"><a class="btn primary" href="#/title/${encodeURIComponent(hero.id)}">${I18N.t('watch')}</a>
-      <button class="btn ghost" data-add="${UI.esc(hero.id)}">${Store.listStatus(hero.id)?I18N.t('in_list'):I18N.t('add_list')}</button></div>
-      </div></section>`:''}
-    ${cw.length?UI.rail('▶ '+I18N.t('continue_watching'),cw,progressExtra('watch')):''}
-    ${cr.length?UI.rail('📖 '+I18N.t('continue_reading'),cr,progressExtra('read')):''}
+    <section class="carousel" id="hero-carousel" aria-label="${I18N.t('featured')}">
+      ${featured.map(hero=>`<article class="hero slide">
+        ${hero.banner||UI.cover(hero)?`<img class="bg" src="${UI.esc(hero.banner||UI.cover(hero))}" alt="">`:''}
+        <div class="hero-body"><div class="kicker">🔥 ${I18N.t('featured')} · ${I18N.t('trending')}</div>
+        <h1>${UI.esc(UI.title(hero))}</h1>
+        <div class="meta-row">${hero.score?`<span class="chip gold">★ ${(hero.score/10).toFixed(1)}</span>`:''}
+        ${hero.year?`<span class="chip">${hero.year}</span>`:''}
+        ${(hero.genres||[]).slice(0,3).map(g=>`<span class="chip">${UI.esc(g)}</span>`).join('')}
+        ${hero.episodes?`<span class="chip">${hero.episodes} ${I18N.t('episodes')}</span>`:''}</div>
+        <p>${UI.esc(hero.description||'')}</p>
+        <div class="btn-row"><a class="btn primary watch-now" href="#/title/${encodeURIComponent(hero.id)}">${I18N.t('watch_now')}</a>
+        <button class="btn ghost" data-add="${UI.esc(hero.id)}">${Store.listStatus(hero.id)?I18N.t('in_list'):I18N.t('add_list')}</button></div>
+        </div></article>`).join('')}
+    </section>
+    <div class="carousel-dots" id="hero-dots">${featured.map((_,i)=>
+      `<button data-slide="${i}" class="${i===0?'active':''}" aria-label="slide ${i+1}"></button>`).join('')}</div>
+    ${cw.length?UI.rail('▶ '+I18N.t('continue_watching'),cw,progressExtra('watch'))
+      :UI.emptyPanel('▶',I18N.t('cw_empty'),I18N.t('cw_empty_sub'),
+        `<a class="btn primary" href="#/anime">${I18N.t('browse_anime')}</a>`)}
+    ${recentlyWatched.length?UI.rail('🕘 '+I18N.t('recently_watched'),recentlyWatched,progressExtra('watch')):''}
     ${UI.rail('🔥 '+I18N.t('trending'),trending)}
     ${UI.rail('⭐ '+I18N.t('popular'),popular)}
-    ${recentEps.length?UI.rail('🆕 '+I18N.t('recent_eps'),recentEps):''}
+    ${newEpMedia.length?UI.rail('🆕 '+I18N.t('new_episodes'),newEpMedia.slice(0,14),epExtra):''}
+    ${UI.rail('🌟 '+I18N.t('new_releases'),newReleases)}
     ${UI.rail('🔄 '+I18N.t('updated'),updated)}
+    ${upcomingEpMedia.length?UI.rail('🗓️ '+I18N.t('upcoming_eps'),upcomingEpMedia.slice(0,14),epExtra):''}
+    ${UI.rail('📈 '+I18N.t('popular_week'),popularWeek)}
     ${UI.rail('💜 '+I18N.t('recommended'),recommended)}
+    ${UI.rail('🍂 '+I18N.t('seasonal')+' · '+I18N.t(cs.season.toLowerCase())+' '+cs.year,seasonal)}
+    ${UI.rail('🏆 '+I18N.t('top_rated'),topRated)}
+    ${UI.rail('✨ '+I18N.t('recently_added'),recentlyAdded)}
+    ${myList.length?UI.rail('⭐ '+I18N.t('my_anime_list'),myList)
+      :UI.emptyPanel('⭐',I18N.t('my_anime_list'),I18N.t('empty'),
+        `<a class="btn" href="#/anime">${I18N.t('browse_anime')}</a>`)}
+    ${cr.length?UI.rail('📖 '+I18N.t('continue_reading'),cr,progressExtra('read')):''}
+    ${UI.rail('📚 '+I18N.t('popular_manga2'),manga)}
+    ${UI.rail('📖 '+I18N.t('popular_manhwa'),manhwa)}
+    ${UI.rail('🔄 '+I18N.t('updated_manga'),updatedManga)}
+    ${UI.rail('🔄 '+I18N.t('updated_manhwa'),updatedManhwa)}
     ${UI.rail('🗓️ '+I18N.t('upcoming'),upcoming)}
-    ${UI.rail('📚 '+I18N.t('popular_manga'),[...manga.slice(0,10),...manhwa.slice(0,10)])}
     `);
-    const addBtn=view.querySelector('[data-add]');
-    if(addBtn&&hero)addBtn.onclick=()=>{
-      if(Store.listStatus(hero.id)){Store.setList(hero,null);addBtn.textContent=I18N.t('add_list');}
-      else{Store.setList(hero,'PLANNED');addBtn.textContent=I18N.t('in_list');UI.toast('⭐ '+UI.title(hero));}
-    };
+    view.querySelectorAll('[data-add]').forEach(btn=>{
+      const hero=featured.find(m=>String(m.id)===btn.dataset.add);
+      if(!hero)return;
+      btn.onclick=()=>{
+        if(Store.listStatus(hero.id)){Store.setList(hero,null);btn.textContent=I18N.t('add_list');}
+        else{Store.setList(hero,'PLANNED');btn.textContent=I18N.t('in_list');UI.toast('⭐ '+UI.title(hero));}};
+    });
+    /* carousel: dots + auto-advance (pauses on interaction) */
+    const car=document.getElementById('hero-carousel');
+    const dots=[...document.querySelectorAll('#hero-dots button')];
+    if(car&&featured.length>1){
+      let idx=0,paused=false;
+      const go=i=>{idx=(i+featured.length)%featured.length;
+        car.scrollTo({left:idx*car.clientWidth*(document.dir==='rtl'?-1:1),behavior:'smooth'});
+        dots.forEach((d,j)=>d.classList.toggle('active',j===idx));};
+      dots.forEach(d=>d.onclick=()=>{paused=true;go(Number(d.dataset.slide));});
+      car.addEventListener('pointerdown',()=>{paused=true;});
+      car.addEventListener('scroll',()=>{
+        const i=Math.round(Math.abs(car.scrollLeft)/car.clientWidth);
+        if(i!==idx&&i<featured.length){idx=i;dots.forEach((d,j)=>d.classList.toggle('active',j===idx));}
+      },{passive:true});
+      const timer=setInterval(()=>{
+        if(!document.contains(car)){clearInterval(timer);return;}
+        if(!paused)go(idx+1);
+      },5500);
+    }
   }catch(e){Store.logError(e.message);setView(UI.errorState());}
 }
-async function pageBrowse(kind){
-  const conf={anime:{type:'ANIME'},manga:{type:'MANGA',country:'JP'},manhwa:{type:'MANGA',country:'KR'}}[kind];
+async function pageBrowse(kind,initialGenre){
+  const conf={anime:{type:'ANIME'},manga:{type:'MANGA',country:'JP'},manhwa:{type:'MANGA',country:'KR'},manhua:{type:'MANGA',country:'CN'}}[kind];
   const hidden=Store.state.admin.hiddenGenres||[];
   setView(`<h1 style="font-weight:900">${I18N.t(kind)}</h1>
   <div class="tabs" id="genre-tabs"><button data-g="" class="active">${I18N.t('all')}</button>
@@ -92,7 +177,8 @@ async function pageBrowse(kind){
     <button data-s="SCORE_DESC">🏆 ${I18N.t('rating')}</button>
     <button data-s="START_DATE_DESC">🆕 ${I18N.t('year')}</button></div>
   <div id="browse-results">${UI.loading(12)}</div>`);
-  let genre='',sort='TRENDING_DESC';
+  let genre=initialGenre||'',sort='TRENDING_DESC';
+  if(genre)document.querySelectorAll('#genre-tabs button').forEach(x=>x.classList.toggle('active',x.dataset.g===genre));
   async function load(){
     const box=document.getElementById('browse-results');box.innerHTML=UI.loading(12);
     try{
@@ -109,6 +195,34 @@ async function pageBrowse(kind){
   load();
 }
 
+/* Build season chain from AniList PREQUEL/SEQUEL relations (anime only).
+   Returns [media...] oldest first; single entry when no chain data. */
+function seasonChain(m){
+  if(m.type!=='ANIME')return[m];
+  const rels=(m.relations||[]).filter(r=>r.media&&r.media.type==='ANIME'&&
+    ['PREQUEL','SEQUEL'].includes(r.relation)&&
+    ['TV','TV_SHORT','ONA'].includes(r.media.format||'TV'));
+  if(!rels.length)return[m];
+  const byId=new Map([[m.id,m]]);
+  for(const r of rels)byId.set(r.media.id,r.media);
+  return[...byId.values()].sort((a,b)=>(a.year||9999)-(b.year||9999)||
+    String(a.season||'').localeCompare(String(b.season||'')));
+}
+/* Merge AniList streamingEpisodes metadata with episode numbers. */
+function episodeMeta(m){
+  const map={};
+  for(const e of (m.streamingEpisodes||[])){
+    const match=String(e.title||'').match(/episode\s*(\d+)/i)||String(e.title||'').match(/(\d+)\s*$/);
+    if(match)map[Number(match[1])]={title:e.title,thumbnail:e.thumbnail||'',url:e.url||'',site:e.site||''};
+  }
+  return map;
+}
+async function playEpisode(m,episode,total,epTitles){
+  const src=await Providers.resolvePlayback(m,episode).catch(()=>null);
+  if(src){Player.openPlayer(m,episode,src,{total,epTitles,
+    resolveEpisode:ep=>Providers.resolvePlayback(m,ep)});return true;}
+  return false;
+}
 async function pageDetail(id){
   setView(UI.loading(4));
   let m;
@@ -117,17 +231,20 @@ async function pageDetail(id){
   const status=Store.listStatus(m.id);
   const fav=!!Store.state.favorites[m.id];
   const spoiler=Store.state.settings.spoiler;
+  const saved=Store.state.watchProgress[m.id];
+  const seasons=seasonChain(m);
   const kv=[[I18N.t('rating'),m.score?'★ '+(m.score/10).toFixed(1)+' / 10':'—'],
     [I18N.t('year'),m.year||'—'],[I18N.t('season'),m.season||'—'],
     [I18N.t('status'),UI.statusLabel(m.status)||'—'],
     [isManga?I18N.t('chapters'):I18N.t('episodes'),(isManga?m.chapters:m.episodes)||'—'],
     [I18N.t('format'),m.format||'—'],[I18N.t('studio'),(m.studios||[]).join(', ')||'—'],
+    ...(m.authors&&m.authors.length?[[I18N.t('authors'),m.authors.join(', ')]]:[]),
     [I18N.t('genres'),(m.genres||[]).join(' • ')||'—']];
   setView(`
   <section class="detail-hero">
     ${m.banner?`<img class="banner" src="${UI.esc(m.banner)}" alt="">`:'<div style="height:190px"></div>'}
     <div class="detail-head">
-      ${m.cover?`<img class="poster" src="${UI.esc(m.cover)}" alt="${UI.esc(UI.title(m))}">`:''}
+      ${UI.cover(m)?`<img class="poster" src="${UI.esc(UI.cover(m))}" alt="${UI.esc(UI.title(m))}">`:''}
       <div style="flex:1;min-width:240px">
         <h1>${UI.esc(UI.title(m))}</h1>
         <div class="alt-titles">${[m.title.romaji,m.title.native].filter(Boolean).map(UI.esc).join(' · ')}</div>
@@ -138,10 +255,11 @@ async function pageDetail(id){
           ${m.nextAiring?`<span class="chip red">🗓️ ${I18N.t('episode')} ${m.nextAiring.episode} · ${new Date(m.nextAiring.airingAt*1000).toLocaleString(I18N.lang==='ar'?'ar-EG':I18N.lang)}</span>`:''}
         </div>
         <div class="btn-row">
-          ${isManga?`<button class="btn primary" id="btn-read">${I18N.t('read')}</button>`
-                   :`<button class="btn primary" id="btn-watch">${I18N.t('watch')}</button>`}
+          ${isManga?`<button class="btn primary watch-now" id="btn-read">${Store.state.readProgress[m.id]?I18N.t('continue_reading_btn'):I18N.t('read')}</button>`
+                   :`<button class="btn primary watch-now" id="btn-watch">${I18N.t('watch_now')}</button>
+                     ${saved?`<button class="btn" id="btn-continue">${I18N.t('continue_btn')} · ${I18N.t('episode')} ${saved.episode}</button>`:''}`}
           <button class="btn" id="btn-list">${status?I18N.t('in_list'):I18N.t('add_list')}</button>
-          <button class="btn" id="btn-watching">${I18N.t('watching')}</button>
+          <button class="btn" id="btn-watching">${isManga?I18N.t('reading'):I18N.t('watching')}</button>
           <button class="btn" id="btn-completed">✓ ${I18N.t('completed')}</button>
           <button class="btn" id="btn-fav">${fav?'❤️':'🤍'} ${I18N.t('favorites')}</button>
           <button class="btn ghost" id="btn-share">↗ ${I18N.t('share')}</button>
@@ -156,24 +274,81 @@ async function pageDetail(id){
   </div>
   <div class="panel"><div class="kv">${kv.map(([k,v])=>`<div><b>${UI.esc(k)}</b>${UI.esc(v)}</div>`).join('')}</div></div>
   <div id="watch-zone"></div>
+  ${!isManga?`<section class="section" id="episodes-section">
+    <div class="section-head"><h2>🎬 ${I18N.t('episodes_list')}</h2></div>
+    ${seasons.length>1?`<div class="season-tabs" id="season-tabs" role="tablist" aria-label="${I18N.t('seasons')}">
+      ${seasons.map((sm,i)=>`<button role="tab" data-season="${UI.esc(sm.id)}" class="${sm.id===m.id?'active':''}">
+        ${I18N.t('season_n')} ${i+1}${sm.year?' · '+sm.year:''}</button>`).join('')}</div>`:''}
+    <div id="episode-list">${UI.loading(4)}</div>
+  </section>`:''}
   ${m.relations&&m.relations.length?UI.rail('🔗 '+I18N.t('related'),m.relations.map(r=>r.media)):''}
   ${m.recommendations&&m.recommendations.length?UI.rail('💜 '+I18N.t('similar'),m.recommendations):''}
   `);
   const zone=document.getElementById('watch-zone');
+  let current=m; /* season currently shown in episode list */
+  function showProviderPanel(media,episode){
+    zone.innerHTML=Player.legalProviders(media);
+    zone.scrollIntoView({behavior:'smooth'});
+    const t=document.getElementById('btn-test-stream');
+    if(t)t.onclick=()=>{
+      const meta=episodeMeta(media);
+      const titles={};for(const k in meta)titles[k]=meta[k].title;
+      Player.openPlayer(media,episode||1,Providers.testSource(),
+        {total:media.episodes||12,epTitles:titles,
+         resolveEpisode:ep=>Providers.resolvePlayback(media,ep)});};
+  }
+  async function watch(media,episode){
+    const meta=episodeMeta(media);
+    const titles={};for(const k in meta)titles[k]=meta[k].title;
+    const played=await playEpisode(media,episode,media.episodes||12,titles);
+    if(!played)showProviderPanel(media,episode);
+  }
+  function renderEpisodes(media){
+    const box=document.getElementById('episode-list');if(!box)return;
+    const meta=episodeMeta(media);
+    const metaNums=Object.keys(meta).map(Number);
+    const total=media.episodes||(metaNums.length?Math.max(...metaNums):12);
+    const shown=Math.min(total,300);
+    const prog=Store.state.watchProgress[media.id];
+    const hasProvider=Providers.configured().length>0;
+    box.innerHTML=`<div class="ep-list">${Array.from({length:shown},(_,i)=>i+1).map(n=>{
+      const e=meta[n];
+      const isCurrent=prog&&prog.episode===n;
+      const pct=isCurrent&&prog.duration?Math.min(100,Math.round(prog.position/prog.duration*100)):0;
+      const avail=e&&e.site?`<span class="avail-chip">${I18N.t('available_on')} ${UI.esc(e.site)}</span>`
+        :hasProvider?`<span class="avail-chip">${I18N.t('availability')}: ▶</span>`
+        :`<span class="avail-chip dep">${I18N.t('provider_dependent')}</span>`;
+      return `<button class="ep-card ${isCurrent?'current':''}" data-episode="${n}"
+        aria-label="${I18N.t('episode')} ${n}">
+        <span class="ep-thumb">${e&&e.thumbnail?`<img loading="lazy" src="${UI.esc(e.thumbnail)}" alt="" onerror="this.remove()">`:''}
+          <span class="ep-num">${n}</span><span class="ep-play">▶</span></span>
+        <span class="ep-info">
+          <span class="ep-title">${UI.esc(e&&e.title?e.title:I18N.t('episode')+' '+n)}</span>
+          <span class="ep-meta">${I18N.t('languages')}: — · ${I18N.t('subtitles_avail')}: —</span>
+          <span>${avail}</span>
+          ${pct?`<span class="ep-prog"><i style="width:${pct}%"></i></span>`:''}
+        </span></button>`;}).join('')}</div>
+      ${total>shown?`<p class="card-sub" style="margin-top:10px">${shown} / ${total} ${I18N.t('episodes')}</p>`:''}`;
+    box.querySelectorAll('[data-episode]').forEach(b=>
+      b.onclick=()=>watch(media,Number(b.dataset.episode)));
+  }
   if(isManga){
     zone.innerHTML=Player.legalProviders(m);
     const t=document.getElementById('btn-test-stream');
-    if(t)t.textContent=I18N.t('read')+' (demo)';
-    if(t)t.onclick=()=>Reader.openReader(m);
+    if(t){t.textContent=I18N.t('read')+' (demo)';t.onclick=()=>Reader.openReader(m);}
     document.getElementById('btn-read').onclick=()=>Reader.openReader(m);
   }else{
-    document.getElementById('btn-watch').onclick=()=>{
-      zone.innerHTML=Player.legalProviders(m);
-      zone.scrollIntoView({behavior:'smooth'});
-      const t=document.getElementById('btn-test-stream');
-      if(t)t.onclick=()=>{const saved=Store.state.watchProgress[m.id];
-        Player.openPlayer(m,saved?saved.episode:1);};
-    };
+    renderEpisodes(m);
+    document.getElementById('btn-watch').onclick=()=>watch(current,1);
+    const cont=document.getElementById('btn-continue');
+    if(cont)cont.onclick=()=>watch(m,saved.episode);
+    document.querySelectorAll('#season-tabs button').forEach(b=>b.onclick=async()=>{
+      document.querySelectorAll('#season-tabs button').forEach(x=>x.classList.remove('active'));
+      b.classList.add('active');
+      const box=document.getElementById('episode-list');box.innerHTML=UI.loading(4);
+      try{current=await API.detail(b.dataset.season);renderEpisodes(current);}
+      catch(e){box.innerHTML=UI.errorState();}
+    });
   }
   document.getElementById('btn-list').onclick=e=>{
     if(Store.listStatus(m.id)){Store.setList(m,null);e.target.textContent=I18N.t('add_list');}
@@ -225,23 +400,57 @@ async function pageCalendar(){
   }catch(e){document.getElementById('cal').innerHTML=UI.errorState();}
 }
 function pageMyList(){
-  const statuses=['WATCHING','COMPLETED','PLANNED','PAUSED','DROPPED'];
   const entries=Object.values(Store.state.lists);
-  setView(`<h1 style="font-weight:900">⭐ ${I18N.t('mylist')}</h1>
-  <div class="tabs" id="list-tabs"><button data-s="" class="active">${I18N.t('all')} (${entries.length})</button>
-  ${statuses.map(s=>`<button data-s="${s}">${I18N.t(s.toLowerCase())} (${entries.filter(e=>e.status===s).length})</button>`).join('')}</div>
+  const animeEntries=entries.filter(e=>e.snapshot.type!=='MANGA');
+  const mangaEntries=entries.filter(e=>e.snapshot.type==='MANGA');
+  const favs=Object.values(Store.state.favorites);
+  const count=(list,s)=>list.filter(e=>e.status===s).length;
+  setView(`<h1 style="font-weight:900">⭐ ${I18N.t('library')}</h1>
+  <div class="stats" style="margin-bottom:18px">
+    <div class="stat"><b>${animeEntries.length}</b><span>🎬 ${I18N.t('anime')}</span></div>
+    <div class="stat"><b>${mangaEntries.length}</b><span>📚 ${I18N.t('manga')}</span></div>
+    <div class="stat"><b>${favs.length}</b><span>❤️ ${I18N.t('favorites')}</span></div>
+    <div class="stat"><b>${count(entries,'COMPLETED')}</b><span>✓ ${I18N.t('completed')}</span></div>
+    <div class="stat"><b>${Store.state.collections.length}</b><span>🗂️ ${I18N.t('collections')}</span></div>
+  </div>
+  <div class="tabs" id="lib-kind">
+    <button data-kind="anime" class="active">🎬 ${I18N.t('anime')} (${animeEntries.length})</button>
+    <button data-kind="manga">📚 ${I18N.t('manga')} / ${I18N.t('manhwa')} (${mangaEntries.length})</button>
+    <button data-kind="favorites">❤️ ${I18N.t('favorites')} (${favs.length})</button>
+  </div>
+  <div class="tabs" id="list-tabs"></div>
   <div id="list-box"></div>
-  ${Object.values(Store.state.favorites).length?UI.rail('❤️ '+I18N.t('favorites'),Object.values(Store.state.favorites)):''}
   ${Store.state.collections.length?`<section class="section"><div class="section-head"><h2>🗂️ ${I18N.t('collections')}</h2></div>
     ${Store.state.collections.map(c=>`<div class="panel"><h3>${UI.esc(c.name)} (${c.items.length})</h3>
     <button class="btn small danger" data-del-col="${c.id}">${I18N.t('delete')}</button></div>`).join('')}</section>`:''}`);
-  function render(filter){
-    const list=entries.filter(e=>!filter||e.status===filter);
-    document.getElementById('list-box').innerHTML=list.length?
+  let kind='anime',filter='';
+  function statusesFor(){
+    return kind==='manga'?['WATCHING','COMPLETED','PLANNED','PAUSED']
+                         :['WATCHING','COMPLETED','PLANNED','PAUSED','DROPPED'];
+  }
+  function statusLabelFor(s){
+    return s==='WATCHING'&&kind==='manga'?I18N.t('reading'):I18N.t(s.toLowerCase());
+  }
+  function renderTabs(){
+    const list=kind==='anime'?animeEntries:mangaEntries;
+    document.getElementById('list-tabs').innerHTML=kind==='favorites'?'':`
+      <button data-s="" class="${filter===''?'active':''}">${I18N.t('all')} (${list.length})</button>
+      ${statusesFor().map(s=>`<button data-s="${s}" class="${filter===s?'active':''}">${statusLabelFor(s)} (${count(list,s)})</button>`).join('')}`;
+    document.querySelectorAll('#list-tabs button').forEach(b=>b.onclick=()=>{filter=b.dataset.s;render();});
+  }
+  function render(){
+    renderTabs();
+    const box=document.getElementById('list-box');
+    if(kind==='favorites'){
+      box.innerHTML=favs.length?UI.grid(favs):UI.state('❤️',I18N.t('empty'),'');
+      return;
+    }
+    const list=(kind==='anime'?animeEntries:mangaEntries).filter(e=>!filter||e.status===filter);
+    box.innerHTML=list.length?
       `<div class="grid">${list.map(e=>UI.card(e.snapshot,
         `<label class="card-sub">${I18N.t('status')}</label>
          <select class="input" data-status="${UI.esc(e.snapshot.id)}" style="min-height:44px">
-         ${statuses.map(s=>`<option value="${s}" ${s===e.status?'selected':''}>${I18N.t(s.toLowerCase())}</option>`).join('')}
+         ${statusesFor().map(s=>`<option value="${s}" ${s===e.status?'selected':''}>${statusLabelFor(s)}</option>`).join('')}
          <option value="">✕ ${I18N.t('delete')}</option></select>`)).join('')}</div>`
       :UI.state('⭐',I18N.t('empty'),'');
     document.querySelectorAll('[data-status]').forEach(sel=>{
@@ -251,13 +460,110 @@ function pageMyList(){
         if(sel.value)Store.setList(entry.snapshot,sel.value);else Store.setList(entry.snapshot,null);
         pageMyList();};});
   }
-  document.querySelectorAll('#list-tabs button').forEach(b=>b.onclick=()=>{
-    document.querySelectorAll('#list-tabs button').forEach(x=>x.classList.remove('active'));
-    b.classList.add('active');render(b.dataset.s);});
+  document.querySelectorAll('#lib-kind button').forEach(b=>b.onclick=()=>{
+    document.querySelectorAll('#lib-kind button').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');kind=b.dataset.kind;filter='';render();});
   document.querySelectorAll('[data-del-col]').forEach(b=>b.onclick=()=>{
     Store.state.collections=Store.state.collections.filter(c=>c.id!==b.dataset.delCol);
     Store.save();pageMyList();});
-  render('');
+  render();
+}
+async function pageNotifications(){
+  setView(`<h1 style="font-weight:900">🔔 ${I18N.t('notif_center')}</h1>
+  <div class="btn-row" style="margin:0 0 14px"><button class="btn" id="notif-refresh">↻ ${I18N.t('refresh')}</button></div>
+  <div id="notif-page">${UI.loading(4)}</div>`);
+  document.getElementById('notif-refresh').onclick=()=>{API.clearCache();pageNotifications();};
+  const box=document.getElementById('notif-page');
+  const ann=Store.state.admin.announcement;
+  try{
+    const[airing,updatedManga]=await Promise.all([
+      API.airing(7).catch(()=>[]),
+      API.list({type:'MANGA',sort:['UPDATED_AT_DESC'],status:'RELEASING'}).catch(()=>[])]);
+    const inLib=id=>!!Store.state.lists[id];
+    const myEps=airing.filter(s=>inLib(s.media.id));
+    const myManga=updatedManga.filter(m=>inLib(m.id));
+    const upcomingLib=Object.values(Store.state.lists)
+      .filter(e=>e.snapshot.status==='NOT_YET_RELEASED').map(e=>e.snapshot);
+    const fmtDate=ts=>new Date(ts*1000).toLocaleString(I18N.lang==='ar'?'ar-EG':I18N.lang,
+      {weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+    const item=(icon,media,sub)=>`<div class="notif"><span>${icon}</span><div>
+      <a href="#/title/${encodeURIComponent(media.id)}"><strong>${UI.esc(UI.title(media))}</strong></a>
+      <div class="card-sub">${sub}</div></div></div>`;
+    box.innerHTML=`
+    ${ann?`<div class="panel"><h3>📢 ${I18N.t('announcements')}</h3><p class="synopsis">${UI.esc(ann)}</p></div>`:''}
+    <div class="panel"><h3>🗓️ ${I18N.t('notif_new_eps')}</h3>
+      ${myEps.length?myEps.map(s=>item('▶',s.media,`${I18N.t('episode')} ${s.episode} · ${fmtDate(s.airingAt)}`)).join('')
+        :`<p class="card-sub">${I18N.t('notif_empty')}</p>`}</div>
+    <div class="panel"><h3>📚 ${I18N.t('notif_updated_manga')}</h3>
+      ${myManga.length?myManga.map(m=>item('📖',m,m.updatedAt?fmtDate(m.updatedAt):UI.statusLabel(m.status))).join('')
+        :`<p class="card-sub">${I18N.t('notif_empty')}</p>`}</div>
+    <div class="panel"><h3>🌟 ${I18N.t('notif_upcoming')}</h3>
+      ${upcomingLib.length?upcomingLib.map(m=>item('🗓️',m,(m.year||'')+' · '+UI.statusLabel(m.status))).join('')
+        :`<p class="card-sub">${I18N.t('notif_empty')}</p>`}</div>`;
+  }catch(e){box.innerHTML=UI.errorState();}
+}
+async function pageDiscover(){
+  const cs=currentSeason();
+  const years=Array.from({length:12},(_,i)=>cs.year-i);
+  setView(`<h1 style="font-weight:900">🧭 ${I18N.t('discover')}</h1>
+  <div class="panel"><h3>🏷️ ${I18N.t('genre_explore')}</h3>
+    <div class="tabs" style="flex-wrap:wrap">${GENRES.map(g=>
+      `<button onclick="location.hash='#/anime?genre=${encodeURIComponent(g)}'">${g}</button>`).join('')}</div></div>
+  <div class="panel"><h3>🍂 ${I18N.t('season_discover')}</h3>
+    <div class="filters">
+      <div class="field"><label>${I18N.t('season')}</label><select class="input" id="disc-season">
+        ${['WINTER','SPRING','SUMMER','FALL'].map(s=>
+          `<option value="${s}" ${s===cs.season?'selected':''}>${I18N.t(s.toLowerCase())}</option>`).join('')}</select></div>
+      <div class="field"><label>${I18N.t('year')}</label><select class="input" id="disc-year">
+        ${years.map(y=>`<option ${y===cs.year?'selected':''}>${y}</option>`).join('')}</select></div>
+    </div>
+    <div id="disc-seasonal">${UI.loading(4)}</div></div>
+  <div class="panel"><h3>🏆 ${I18N.t('rankings')}</h3>
+    <div class="tabs" id="rank-tabs">
+      <button data-sort="TRENDING_DESC" class="active">🔥 ${I18N.t('trending')}</button>
+      <button data-sort="POPULARITY_DESC">⭐ ${I18N.t('popular')}</button>
+      <button data-sort="SCORE_DESC">🏆 ${I18N.t('top_rated')}</button>
+    </div>
+    <div id="disc-ranks">${UI.loading(4)}</div></div>
+  <div class="btn-row"><a class="btn primary" href="#/search">🔍 ${I18N.t('advanced_filters')}</a></div>
+  <div id="disc-rec"></div>`);
+  async function loadSeasonal(){
+    const box=document.getElementById('disc-seasonal');box.innerHTML=UI.loading(4);
+    try{
+      const items=await API.list({type:'ANIME',sort:['POPULARITY_DESC'],
+        season:document.getElementById('disc-season').value,
+        year:Number(document.getElementById('disc-year').value),perPage:18});
+      box.innerHTML=items.length?UI.grid(items):UI.state('🍂',I18N.t('empty'),'');
+    }catch(e){box.innerHTML=UI.errorState();}
+  }
+  async function loadRanks(sort){
+    const box=document.getElementById('disc-ranks');box.innerHTML=UI.loading(4);
+    try{
+      const items=await API.list({type:'ANIME',sort:[sort],perPage:20});
+      box.innerHTML=`<div class="rank-list">${items.map((m,i)=>`
+        <a class="rank-item" href="#/title/${encodeURIComponent(m.id)}">
+          <span class="rank-num">${i+1}</span>
+          ${UI.cover(m)?`<img loading="lazy" src="${UI.esc(UI.cover(m))}" alt="">`:''}
+          <span style="flex:1;min-width:0"><strong>${UI.esc(UI.title(m))}</strong>
+          <span class="card-sub" style="display:block">${[m.year,(m.genres||[]).slice(0,2).join(' • ')].filter(Boolean).join(' · ')}</span></span>
+          ${m.score?`<span class="chip gold">★ ${(m.score/10).toFixed(1)}</span>`:''}
+        </a>`).join('')}</div>`;
+    }catch(e){box.innerHTML=UI.errorState();}
+  }
+  document.getElementById('disc-season').onchange=loadSeasonal;
+  document.getElementById('disc-year').onchange=loadSeasonal;
+  document.querySelectorAll('#rank-tabs button').forEach(b=>b.onclick=()=>{
+    document.querySelectorAll('#rank-tabs button').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');loadRanks(b.dataset.sort);});
+  loadSeasonal();loadRanks('TRENDING_DESC');
+  /* personalized recommendations */
+  const myGenres=[...new Set(Object.values(Store.state.lists).flatMap(e=>e.snapshot.genres||[]))];
+  if(myGenres.length){
+    try{
+      const rec=await API.list({type:'ANIME',sort:['SCORE_DESC'],genre:myGenres[0]});
+      document.getElementById('disc-rec').innerHTML=UI.rail('💜 '+I18N.t('recommended'),rec);
+    }catch(e){}
+  }
 }
 function pageDownloads(){
   const saved=[...Object.values(Store.state.lists).map(e=>e.snapshot),
@@ -296,7 +602,18 @@ function authSheet(mode){
     <button class="btn ghost small" id="au-switch">${mode==='login'?I18N.t('signup'):I18N.t('login')}</button>
     ${mode==='login'?`<button class="btn ghost small" id="au-forgot">${I18N.t('forgot')}</button>`:''}
   </div>
+  <div class="btn-row">
+    <button class="btn ghost" id="au-guest">👋 ${I18N.t('guest_enter')}</button>
+    <button class="btn ghost" id="au-google">G ${I18N.t('google_signin')}</button>
+  </div>
+  <p class="card-sub">${Cloud.isConfigured()?'☁️ Supabase ✓':'🔒 '+I18N.t('cloud_needed')}</p>
   <p class="card-sub">🔒 ${I18N.t('local_only')}</p>`);
+  document.getElementById('au-guest').onclick=()=>{
+    Store.state.guest=true;Store.save();UI.closeSheet();
+    UI.toast('👋 '+I18N.t('guest_mode'));route();};
+  document.getElementById('au-google').onclick=()=>{
+    const url=Cloud.googleUrl();
+    if(url)location.href=url;else UI.toast('🔒 '+I18N.t('not_configured'));};
   document.getElementById('au-switch').onclick=()=>authSheet(mode==='login'?'signup':'login');
   const forgot=document.getElementById('au-forgot');
   if(forgot)forgot.onclick=()=>{
@@ -324,10 +641,19 @@ function authSheet(mode){
   document.getElementById('auth-form').onsubmit=async e=>{
     e.preventDefault();
     try{
-      if(mode==='signup')await Store.signup(document.getElementById('au-name').value,
-        document.getElementById('au-email').value,document.getElementById('au-pass').value);
-      else await Store.login(document.getElementById('au-email').value,document.getElementById('au-pass').value);
-      UI.closeSheet();UI.toast('👋');route();
+      const email=document.getElementById('au-email').value;
+      const pass=document.getElementById('au-pass').value;
+      const wasGuest=Store.state.guest;
+      if(Cloud.isConfigured()){
+        await Cloud.emailAuth(mode,email,pass);
+        /* keep a local mirror account so lists/progress keep working */
+        try{await Store.signup(document.getElementById('au-name')?
+          document.getElementById('au-name').value:email.split('@')[0],email,pass);}
+        catch(e){await Store.login(email,pass);}
+      }else if(mode==='signup')await Store.signup(document.getElementById('au-name').value,email,pass);
+      else await Store.login(email,pass);
+      Store.state.guest=false;Store.save();
+      UI.closeSheet();UI.toast(wasGuest?I18N.t('migrated'):'👋');route();
     }catch(err){
       document.getElementById('au-err').textContent=err.message==='exists'?'✕ Email exists':'✕ '+I18N.t('error');
     }
@@ -356,7 +682,9 @@ function pageProfile(){
       <p class="synopsis">${I18N.t('guest')}</p>
       <div class="btn-row" style="justify-content:center">
       <button class="btn primary" id="btn-login">${I18N.t('login')}</button>
-      <button class="btn" id="btn-signup">${I18N.t('signup')}</button></div>
+      <button class="btn" id="btn-signup">${I18N.t('signup')}</button>
+      <button class="btn ghost" id="btn-guest">👋 ${I18N.t('guest_enter')}</button>
+      <button class="btn ghost" id="btn-google">G ${I18N.t('google_signin')}</button></div>
       <p class="card-sub">🔒 ${I18N.t('local_only')}</p></div>`}
   <section class="section"><div class="section-head"><h2>📊 ${I18N.t('stats')}</h2></div>
     <div class="stats">
@@ -376,6 +704,7 @@ function pageProfile(){
     <label class="switch-row"><span>🔔 ${I18N.t('enable_notif')}</span>
       <input type="checkbox" id="set-notif" ${st.notif?'checked':''}></label>
     <p class="card-sub">📱 ${I18N.t('install')}</p>
+    <div class="btn-row"><a class="btn primary" href="#/settings">⚙️ ${I18N.t('settings_title')}</a></div>
   </div>
   ${Store.state.history.length?`<div class="panel"><h3>🕘 ${I18N.t('history')}</h3>
     ${Store.state.history.slice(0,15).map(h=>`<div class="provider">
@@ -386,6 +715,12 @@ function pageProfile(){
         logout=document.getElementById('btn-logout');
   if(login)login.onclick=()=>authSheet('login');
   if(signup)signup.onclick=()=>authSheet('signup');
+  const guestBtn=document.getElementById('btn-guest'),googleBtn=document.getElementById('btn-google');
+  if(guestBtn)guestBtn.onclick=()=>{Store.state.guest=true;Store.save();
+    UI.toast('👋 '+I18N.t('guest_mode'));route();};
+  if(googleBtn)googleBtn.onclick=()=>{
+    const url=Cloud.googleUrl();
+    if(url)location.href=url;else UI.toast('🔒 '+I18N.t('not_configured'));};
   if(logout)logout.onclick=()=>{Store.logout();route();};
   document.querySelectorAll('[data-avatar]').forEach(b=>b.onclick=()=>{Store.setAvatar(b.dataset.avatar);route();});
   document.getElementById('set-spoiler').onchange=e=>{st.spoiler=e.target.checked;Store.save();};
@@ -397,6 +732,144 @@ function pageProfile(){
       if(st.notif)new Notification('ANIME X 🔔');
     }else st.notif=false;
     Store.save();};
+}
+function applyAppearance(){
+  const st=Store.state.settings;
+  document.body.dataset.theme=st.theme||'dark';
+  document.body.dataset.accent=st.accent||'purple';
+  document.body.dataset.density=st.density||'comfortable';
+  document.body.style.zoom=(Number(st.textSize)||100)/100;
+}
+function pageSettings(){
+  const st=Store.state.settings;
+  const u=Store.user();
+  const sel=(id,options,val)=>`<select class="input" id="${id}">${options.map(([v,label])=>
+    `<option value="${v}" ${String(val)===String(v)?'selected':''}>${label}</option>`).join('')}</select>`;
+  const seg=(key,options)=>`<div class="seg" data-seg="${key}">${options.map(([v,label])=>
+    `<button data-v="${v}" class="${String(st[key])===String(v)?'active':''}">${label}</button>`).join('')}</div>`;
+  const row=(label,control,desc)=>`<div class="set-row"><span>${label}${desc?`<small class="card-sub" style="display:block">${desc}</small>`:''}</span>${control}</div>`;
+  const toggle=key=>`<input type="checkbox" data-toggle="${key}" ${st[key]?'checked':''}>`;
+  setView(`<h1 style="font-weight:900">⚙️ ${I18N.t('settings_title')}</h1>
+  <div class="panel settings-group"><h3>👤 ${I18N.t('account')}</h3>
+    ${u?`<div class="provider"><strong>${u.avatar} ${UI.esc(u.name)}</strong><span class="card-sub">${UI.esc(u.email)}</span></div>
+        <div class="btn-row"><button class="btn danger" id="set-logout">${I18N.t('logout')}</button>
+        <a class="btn" href="#/profile">👤 ${I18N.t('profile')}</a></div>`
+      :`<p class="synopsis">${Store.state.guest?'👋 '+I18N.t('guest_mode'):I18N.t('guest')}</p>
+        <div class="btn-row">
+          <button class="btn primary" id="set-login">${I18N.t('login')}</button>
+          <button class="btn" id="set-signup">${I18N.t('signup')}</button>
+          <button class="btn ghost" id="set-guest">${I18N.t('guest_enter')}</button>
+          <button class="btn ghost" id="set-google">G ${I18N.t('google_signin')}</button>
+        </div>
+        <p class="card-sub" id="set-cloud-note">${Cloud.isConfigured()?'☁️ Supabase ✓':'🔒 '+I18N.t('cloud_needed')}</p>`}
+  </div>
+  <div class="panel settings-group"><h3>▶ ${I18N.t('video')}</h3>
+    ${row(I18N.t('set_quality'),sel('set-quality',
+      [['auto',I18N.t('auto_quality')],['1080p','1080p'],['720p','720p'],['480p','480p'],['360p','360p']],st.quality),I18N.t('desc_quality'))}
+    ${row(I18N.t('set_sub_lang'),sel('set-sublang',
+      [['ar','العربية'],['en','English'],['fr','Français'],['off','—']],st.subLang))}
+    ${row(I18N.t('set_audio_lang'),sel('set-audiolang',
+      [['ja',I18N.t('audio_ja')],['en',I18N.t('audio_en')],['ar',I18N.t('audio_ar')],['fr',I18N.t('audio_fr')]],st.audioLang))}
+    ${row(I18N.t('set_speed'),sel('set-speed',
+      [0.5,0.75,1,1.25,1.5,1.75,2].map(v=>[v,v+'x']),st.defaultSpeed))}
+    ${row(I18N.t('set_autoplay'),toggle('autoNext'))}
+    ${row(I18N.t('set_autoskip'),toggle('autoSkipIntro'))}
+    ${row(I18N.t('set_remember'),toggle('rememberPos'),I18N.t('desc_remember'))}
+  </div>
+  <div class="panel settings-group"><h3>📖 ${I18N.t('reading_settings')}</h3>
+    ${row(I18N.t('default_reader_mode'),sel('set-readermode',
+      [['vertical',I18N.t('vertical')],['horizontal',I18N.t('horizontal')],
+       ['single',I18N.t('single')],['double',I18N.t('double')]],st.readerMode))}
+    ${row(I18N.t('direction'),seg('readerDir',
+      [['rtl',I18N.t('rtl_dir')],['ltr',I18N.t('ltr_dir')]]))}
+    ${row('☀️ '+I18N.t('reader_brightness'),
+      `<input type="range" id="set-readerbright" min="30" max="130" value="${st.readerBrightness}" style="width:150px">`)}
+    ${row('🌙 '+I18N.t('dark_read'),toggle('readerDark'))}
+  </div>
+  <div class="panel settings-group"><h3>🎨 ${I18N.t('set_appearance')}</h3>
+    ${row(I18N.t('set_theme'),seg('theme',
+      [['dark',I18N.t('theme_dark')],['black',I18N.t('theme_black')],['light',I18N.t('theme_light')]]))}
+    ${row(I18N.t('set_accent'),`<div class="seg" data-seg="accent">
+      ${[['purple','#a855f7'],['red','#ef4444'],['blue','#3b82f6'],['green','#10b981']].map(([v,c])=>
+        `<button data-v="${v}" class="accent-dot ${st.accent===v?'active':''}" style="background:${c}" aria-label="${I18N.t('accent_'+v)}"></button>`).join('')}
+      </div>`)}
+    ${row(I18N.t('set_density'),seg('density',
+      [['comfortable',I18N.t('density_comfortable')],['compact',I18N.t('density_compact')]]))}
+    ${row(I18N.t('text_size'),seg('textSize',
+      [[90,'90%'],[100,'100%'],[110,'110%'],[120,'120%']]),I18N.t('desc_text'))}
+    ${row(I18N.t('set_spoiler'),toggle('spoiler'))}
+    ${row(I18N.t('set_language'),sel('set-lang',
+      [['ar','العربية'],['en','English'],['fr','Français']],I18N.lang))}
+  </div>
+  <div class="panel settings-group"><h3>🔔 ${I18N.t('set_notifications')}</h3>
+    ${row(I18N.t('enable_notif'),toggle('notif'))}
+    ${row(I18N.t('set_notif_episodes'),toggle('notifEpisodes'))}
+    ${row(I18N.t('set_notif_news'),toggle('notifNews'))}
+    <div class="btn-row"><a class="btn" href="#/notifications">🔔 ${I18N.t('notif_center')}</a></div>
+  </div>
+  <div class="panel settings-group"><h3>📶 ${I18N.t('storage')}</h3>
+    ${row(I18N.t('set_data_saver'),toggle('dataSaver'),I18N.t('desc_data'))}
+    <div class="provider"><span>${I18N.t('storage_usage')}</span><strong id="storage-usage">…</strong></div>
+    <div class="btn-row">
+      <button class="btn" id="set-clear-cache">🧹 ${I18N.t('cache_clear')}</button>
+      <a class="btn" href="#/downloads">⬇️ ${I18N.t('downloads')}</a>
+      <button class="btn danger" id="set-clear-all">🗑️ ${I18N.t('clear_all')}</button>
+    </div>
+    <p class="card-sub" style="padding-top:10px">${I18N.t('version')} 2.0.0 · ANIME X</p>
+  </div>`);
+  const saved=()=>{Store.save();UI.toast(I18N.t('saved'));};
+  const logout=document.getElementById('set-logout');
+  if(logout)logout.onclick=()=>{Store.logout();route();};
+  const login=document.getElementById('set-login'),signup=document.getElementById('set-signup'),
+        guest=document.getElementById('set-guest'),google=document.getElementById('set-google');
+  if(login)login.onclick=()=>authSheet('login');
+  if(signup)signup.onclick=()=>authSheet('signup');
+  const guestBtn=document.getElementById('btn-guest'),googleBtn=document.getElementById('btn-google');
+  if(guestBtn)guestBtn.onclick=()=>{Store.state.guest=true;Store.save();
+    UI.toast('👋 '+I18N.t('guest_mode'));route();};
+  if(googleBtn)googleBtn.onclick=()=>{
+    const url=Cloud.googleUrl();
+    if(url)location.href=url;else UI.toast('🔒 '+I18N.t('not_configured'));};
+  if(guest)guest.onclick=()=>{Store.state.guest=true;Store.save();UI.toast('👋 '+I18N.t('guest_mode'));route();};
+  if(google)google.onclick=()=>{
+    const url=Cloud.googleUrl();
+    if(url)location.href=url;
+    else UI.toast('🔒 '+I18N.t('not_configured'));};
+  document.getElementById('set-quality').onchange=e=>{st.quality=e.target.value;saved();};
+  document.getElementById('set-sublang').onchange=e=>{st.subLang=e.target.value;saved();};
+  document.getElementById('set-audiolang').onchange=e=>{st.audioLang=e.target.value;saved();};
+  document.getElementById('set-speed').onchange=e=>{st.defaultSpeed=Number(e.target.value);saved();};
+  document.getElementById('set-readermode').onchange=e=>{st.readerMode=e.target.value;saved();};
+  document.getElementById('set-readerbright').oninput=e=>{st.readerBrightness=Number(e.target.value);Store.save();};
+  document.getElementById('set-lang').onchange=e=>{I18N.set(e.target.value);route();};
+  document.getElementById('set-clear-cache').onclick=()=>{
+    API.clearCache();
+    if('caches'in window)caches.keys().then(keys=>keys.forEach(k=>caches.delete(k)));
+    UI.toast(I18N.t('cache_cleared'));};
+  document.getElementById('set-clear-all').onclick=()=>{
+    if(confirm(I18N.t('clear_all_confirm'))){
+      localStorage.removeItem('animex_state_v1');API.clearCache();location.reload();}};
+  if(navigator.storage&&navigator.storage.estimate)
+    navigator.storage.estimate().then(e=>{
+      const el=document.getElementById('storage-usage');
+      if(el)el.textContent=Math.round((e.usage||0)/1024)+' KB';});
+  document.querySelectorAll('[data-toggle]').forEach(cb=>cb.onchange=async()=>{
+    const key=cb.dataset.toggle;
+    if(key==='notif'&&cb.checked&&'Notification'in window){
+      const p=await Notification.requestPermission();
+      st.notif=p==='granted';cb.checked=st.notif;
+      if(st.notif)new Notification('ANIME X 🔔');
+    }else st[key]=cb.checked;
+    saved();
+  });
+  document.querySelectorAll('[data-seg]').forEach(group=>{
+    group.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+      const key=group.dataset.seg;
+      st[key]=key==='textSize'?Number(b.dataset.v):b.dataset.v;
+      group.querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));
+      applyAppearance();saved();
+    });
+  });
 }
 function pageAdmin(){
   const u=Store.user();
@@ -413,7 +886,7 @@ function pageAdmin(){
     ${GENRES.map(g=>`<label class="switch-row"><span>${g}</span>
       <input type="checkbox" data-genre="${g}" ${adm.hiddenGenres.includes(g)?'':'checked'}></label>`).join('')}</div>
   <div class="panel"><h3>⚖️ Providers (licensed integrations)</h3>
-    <p class="card-sub">Streaming/manga providers require owner API keys/subscriptions — configure in config.js (see README). Registered here for display:</p>
+    <p class="card-sub">Streaming providers require owner licensing/API keys — configure PROVIDERS in config.js (architecture: js/providers.js, see README). Registered here for display only; playback is never faked:</p>
     <div id="adm-providers">${adm.providers.map((p,i)=>`<div class="provider"><strong>${UI.esc(p.name)}</strong>
       <span class="card-sub">${UI.esc(p.url)}</span>
       <button class="btn small danger" data-del-provider="${i}">${I18N.t('delete')}</button></div>`).join('')}</div>
@@ -422,6 +895,24 @@ function pageAdmin(){
       <input class="input" id="prov-url" placeholder="https://…">
     </div>
     <button class="btn primary" id="prov-add">+ Provider</button></div>
+  <div class="panel"><h3>👥 ${I18N.t('users_mgmt')}</h3>
+    ${Store.state.users.length?Store.state.users.map((usr,i)=>`<div class="provider">
+      <span>${usr.avatar} <strong>${UI.esc(usr.name)}</strong> <span class="card-sub">${UI.esc(usr.email)}</span>
+      ${usr.role==='admin'?'<span class="chip red">ADMIN</span>':''}</span>
+      <span class="btn-row" style="margin:0">
+        <button class="btn small" data-role="${i}">${usr.role==='admin'?I18N.t('make_user'):I18N.t('make_admin')}</button>
+        <button class="btn small danger" data-del-user="${i}">${I18N.t('delete')}</button></span></div>`).join('')
+      :'<p class="card-sub">—</p>'}</div>
+  <div class="panel"><h3>🔌 ${I18N.t('api_config')}</h3>
+    <div class="provider"><span>Supabase (auth/sync)</span>
+      <span class="avail-chip ${Cloud.isConfigured()?'':'dep'}">${Cloud.isConfigured()?I18N.t('configured'):I18N.t('not_configured')}</span></div>
+    <div class="provider"><span>AniList API</span><span class="avail-chip">${I18N.t('configured')}</span></div>
+    ${Providers.configured().length?Providers.configured().map(pr=>`<div class="provider">
+      <span>▶ ${UI.esc(pr.name||pr.id)} (${UI.esc(pr.type||'api')})</span>
+      <span class="avail-chip">${I18N.t('configured')}</span></div>`).join('')
+      :`<div class="provider"><span>▶ Streaming providers</span>
+        <span class="avail-chip dep">${I18N.t('not_configured')}</span></div>`}
+    <p class="card-sub">config.js · js/providers.js · README</p></div>
   <div class="panel"><h3>🐞 Errors (${Store.state.errors.length})</h3>
     ${Store.state.errors.slice(0,20).map(e=>`<div class="provider"><span class="card-sub">${UI.esc(e.msg)}</span>
       <span class="card-sub">${new Date(e.at).toLocaleString()}</span></div>`).join('')||'<p class="card-sub">—</p>'}
@@ -443,11 +934,24 @@ function pageAdmin(){
   document.querySelectorAll('[data-del-provider]').forEach(b=>b.onclick=()=>{
     adm.providers.splice(Number(b.dataset.delProvider),1);Store.save();pageAdmin();});
   document.getElementById('adm-clear-errors').onclick=()=>{Store.state.errors=[];Store.save();pageAdmin();};
+  document.querySelectorAll('[data-role]').forEach(b=>b.onclick=()=>{
+    const usr=Store.state.users[Number(b.dataset.role)];
+    usr.role=usr.role==='admin'?'user':'admin';Store.save();pageAdmin();});
+  document.querySelectorAll('[data-del-user]').forEach(b=>b.onclick=()=>{
+    const usr=Store.state.users[Number(b.dataset.delUser)];
+    Store.state.users.splice(Number(b.dataset.delUser),1);
+    if(Store.state.session===usr.email)Store.state.session=null;
+    Store.save();pageAdmin();});
 }
 function pageSearch(){
   const years=Array.from({length:30},(_,i)=>new Date().getFullYear()-i);
   setView(`<h1 style="font-weight:900">🔍 ${I18N.t('search')}</h1>
   <div class="field"><input class="input" id="q" type="search" placeholder="${I18N.t('search_ph')}" aria-label="${I18N.t('search')}"></div>
+  ${Store.state.searchHistory.length?`<div class="panel" style="margin:0 0 14px;padding:14px">
+    <div class="provider" style="border:none;padding:0 0 8px"><strong>🕘 ${I18N.t('search_history')}</strong>
+    <button class="btn small ghost" id="search-clear">${I18N.t('clear')}</button></div>
+    <div class="tabs" style="flex-wrap:wrap">${Store.state.searchHistory.map(q=>
+      `<button data-history="${UI.esc(q)}">${UI.esc(q)}</button>`).join('')}</div></div>`:''}
   <div class="filters">
     <div class="field"><label>${I18N.t('format')}</label><select class="input" id="f-type">
       <option value="ANIME">${I18N.t('anime')}</option><option value="MANGA">${I18N.t('manga')} / ${I18N.t('manhwa')}</option></select></div>
@@ -468,6 +972,7 @@ function pageSearch(){
   <section class="section"><div class="section-head"><h2>${I18N.t('results')}</h2></div>
   <div id="search-results">${UI.state('🔍',I18N.t('search'),I18N.t('search_ph'))}</div></section>`);
   async function run(){
+    Store.addSearch(document.getElementById('q').value);
     const box=document.getElementById('search-results');box.innerHTML=UI.loading(8);
     try{
       const items=await API.list({
@@ -482,6 +987,10 @@ function pageSearch(){
     }catch(e){box.innerHTML=UI.errorState();}
   }
   document.getElementById('btn-do-search').onclick=run;
+  document.querySelectorAll('[data-history]').forEach(b=>b.onclick=()=>{
+    document.getElementById('q').value=b.dataset.history;run();});
+  const searchClear=document.getElementById('search-clear');
+  if(searchClear)searchClear.onclick=()=>{Store.state.searchHistory=[];Store.save();pageSearch();};
   document.getElementById('q').addEventListener('keydown',e=>{if(e.key==='Enter')run();});
   document.getElementById('q').focus();
 }
@@ -505,27 +1014,36 @@ function updateNotifDot(){
 }
 function route(){
   const hash=location.hash.replace(/^#\//,'')||'home';
-  const[page,arg]=hash.split('/');
+  const[pathPart,queryPart]=hash.split('?');
+  const[page,arg]=pathPart.split('/');
+  const params=new URLSearchParams(queryPart||'');
   renderNav(page);
   if(page==='home')pageHome();
-  else if(page==='anime'||page==='manga'||page==='manhwa')pageBrowse(page);
+  else if(['anime','manga','manhwa','manhua'].includes(page))pageBrowse(page,params.get('genre')||'');
   else if(page==='title'&&arg)pageDetail(decodeURIComponent(arg));
   else if(page==='calendar')pageCalendar();
   else if(page==='mylist')pageMyList();
   else if(page==='downloads')pageDownloads();
   else if(page==='profile')pageProfile();
   else if(page==='admin')pageAdmin();
+  else if(page==='settings')pageSettings();
+  else if(page==='notifications')pageNotifications();
+  else if(page==='discover')pageDiscover();
   else if(page==='search')pageSearch();
   else pageHome();
 }
 document.getElementById('btn-search').onclick=()=>{location.hash='#/search';};
-document.getElementById('btn-notif').onclick=notificationsSheet;
+document.getElementById('btn-menu').onclick=openDrawer;
+document.getElementById('btn-notif').onclick=()=>{location.hash='#/notifications';};
 document.getElementById('btn-profile').onclick=()=>{location.hash='#/profile';};
+document.getElementById('btn-settings').onclick=()=>{location.hash='#/settings';};
 document.getElementById('lang-select').onchange=e=>{I18N.set(e.target.value);route();};
 window.addEventListener('hashchange',route);
 function netState(){document.getElementById('offline-bar').hidden=navigator.onLine;}
 window.addEventListener('online',netState);window.addEventListener('offline',netState);
-I18N.set(I18N.lang);netState();route();
+applyAppearance();I18N.set(I18N.lang);netState();
+if(window.Cloud)Cloud.captureOAuthRedirect();
+route();
 setTimeout(()=>document.getElementById('splash').classList.add('gone'),1100);
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();

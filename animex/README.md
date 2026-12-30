@@ -1,6 +1,8 @@
 # ANIME X | عالم الأنمي
 
-Premium Arabic-first anime & manga discovery/tracking PWA. Dark cinematic UI,
+Premium Arabic-first anime streaming-platform PWA (v2.0.0): featured carousel,
+continue watching, seasons & episode system, premium in-app player, personal
+library, discovery, notifications center, settings center. Dark cinematic UI,
 Arabic RTL (default), English and French. Real metadata from **AniList**
 (GraphQL, no key) with Jikan/MyAnimeList fallback.
 
@@ -26,7 +28,13 @@ python3 -m http.server 8157
 - `js/api.js` — AniList GraphQL client + cache + Jikan fallback
 - `js/store.js` — local state: auth, lists, progress, collections, settings, error log
 - `js/ui.js` — cards/rails/sheet/toast components
-- `js/player.js` — HTML5 player (legal sources only)
+- `js/providers.js` — authorized streaming provider architecture (see below)
+- `js/cloud.js` — Supabase Auth (Google/email), config-gated
+- `js/player.js` — premium player: ±10s, double-tap seek, speed 0.5–2x,
+  quality/audio when the source offers them, AR/EN/FR subtitles with
+  size/color/background/position, brightness/volume, episode drawer,
+  auto-next countdown, skip intro/outro with provider timing data, PiP,
+  fullscreen + orientation lock, resume exact position
 - `js/reader.js` — manga reader (original demo pages)
 - `js/i18n.js` — AR/EN/FR UI strings
 - `js/app.js` — router & pages
@@ -57,9 +65,29 @@ device** (labeled in the UI). To enable cloud sync across devices:
    `SUPABASE_ANON_KEY` (anon key only — never the service-role key).
 5. Redeploy. Until then, cloud sync is **not** claimed to work.
 
-Licensed streaming/manga providers: add entries to `PROVIDERS` in `config.js`
-only for services you hold agreements/API keys for, and implement their
-playback endpoints in `js/player.js` / `js/reader.js`.
+## Streaming provider configuration (owner action required)
+In-app episode playback requires a **licensed provider** that permits it.
+No provider is connected by default, and none is claimed integrated until
+its playback is tested with real credentials. To connect one:
+1. Hold a licensing agreement / API key with the provider.
+2. Add it to `PROVIDERS` in `config.js`:
+   `{ id, name, type:'api'|'sdk'|'embed', enabled:true, apiKey, baseUrl, resolvePath }`
+3. `type:'api'` — ANIME X GETs `baseUrl + resolvePath` (placeholders
+   `{anilistId}`, `{episode}`) with an `X-Api-Key` header and expects JSON
+   `{src,type:'mp4'|'hls'|'embed',subtitles?,audioTracks?,qualities?,intro?,outro?}`
+   (contract documented in `js/providers.js`).
+4. `type:'sdk'|'embed'` — add the provider's official SDK/permitted embed
+   integration in `resolveWithProvider()` in `js/providers.js`.
+Until then, **Watch Now** shows the title's legal provider links (AniList
+`externalLinks`) plus a clearly labeled licensed test stream (Sintel
+trailer, CC-BY) that proves the player. Never add unauthorized sources.
+
+## Accounts
+Guest mode works immediately with local progress. Local email accounts work
+on-device; signing up keeps guest lists/progress (migration). Google/email
+cloud sign-in activates when Supabase is configured (below) **and** the
+Google provider is enabled in Supabase Auth → Providers, with the site URL
+added to Auth redirect URLs. Sync schema: `supabase/schema.sql` (RLS).
 
 ## Hosting note
 GitHub Pages hosts the static frontend only — it is not a video streaming

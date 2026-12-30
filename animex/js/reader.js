@@ -46,27 +46,34 @@ function openReader(m,chapter){
   function render(){
     const mode=st.readerMode;
     let pagesHtml='';
-    if(mode==='vertical'){
+    if(mode==='vertical'||mode==='horizontal'){
       pagesHtml=Array.from({length:PAGES_PER_CHAPTER},(_,i)=>
-        `<div class="page" style="width:min(${640*zoom/100}px,100%)"><img alt="demo page ${i+1}" src="${pageSVG(chapter,i+1)}" style="width:100%;display:block"></div>`).join('');
+        `<div class="page" data-page="${i+1}" style="width:min(${640*zoom/100}px,100%)"><img alt="demo page ${i+1}" src="${pageSVG(chapter,i+1)}" style="width:100%;display:block"></div>`).join('');
     }else if(mode==='single'){
       pagesHtml=`<div class="page" style="width:min(${640*zoom/100}px,100%)"><img alt="demo page ${page}" src="${pageSVG(chapter,page)}" style="width:100%;display:block"></div>`;
     }else{
       const p2=Math.min(page+1,PAGES_PER_CHAPTER);
-      pagesHtml=[page,p2].map(p=>`<div class="page"><img alt="demo page ${p}" src="${pageSVG(chapter,p)}" style="width:100%;display:block"></div>`).join('');
+      const order=st.readerDir==='rtl'?[p2,page]:[page,p2];
+      pagesHtml=order.map(p=>`<div class="page"><img alt="demo page ${p}" src="${pageSVG(chapter,p)}" style="width:100%;display:block"></div>`).join('');
     }
     const bm=Store.state.bookmarks[m.id];
     UI.sheet(`<h2>📖 ${UI.esc(UI.title(m))} — ${I18N.t('chapter')} ${chapter}/${DEMO_CHAPTERS}</h2>
     <p class="card-sub">⚖️ ${I18N.t('demo_reader')}</p>
     <div class="tabs" role="tablist">
-      ${['vertical','single','double'].map(md=>`<button data-mode="${md}" class="${mode===md?'active':''}">${I18N.t(md)}</button>`).join('')}
+      ${['vertical','horizontal','single','double'].map(md=>`<button data-mode="${md}" class="${mode===md?'active':''}">${I18N.t(md)}</button>`).join('')}
+      <button id="rd-dir">${st.readerDir==='rtl'?'⬅ '+I18N.t('rtl_dir'):'➡ '+I18N.t('ltr_dir')}</button>
       <button id="rd-dark" class="${st.readerDark?'active':''}">🌙 ${I18N.t('dark_read')}</button>
       <button id="rd-fs">⛶ ${I18N.t('fullscreen')}</button>
       <button id="rd-bm">${bm&&bm.chapter===chapter?'🔖✓':'🔖'} ${I18N.t('bookmark')}</button>
     </div>
-    <div class="field"><label>${I18N.t('zoom')} ${zoom}%</label>
-      <input id="rd-zoom" type="range" min="60" max="160" step="10" value="${zoom}" style="width:100%"></div>
-    <div class="reader ${mode} ${st.readerDark?'dark':''}" id="rd-box"><div class="pages">${pagesHtml}</div></div>
+    <div class="filters">
+      <div class="field"><label>${I18N.t('zoom')} ${zoom}%</label>
+        <input id="rd-zoom" type="range" min="60" max="160" step="10" value="${zoom}" style="width:100%"></div>
+      <div class="field"><label>☀️ ${I18N.t('reader_brightness')} ${st.readerBrightness}%</label>
+        <input id="rd-bright" type="range" min="30" max="130" value="${st.readerBrightness}" style="width:100%"></div>
+    </div>
+    <div class="reader ${mode} ${st.readerDark?'dark':''}" id="rd-box" dir="${st.readerDir}">
+      <div class="pages" style="filter:brightness(${st.readerBrightness/100})">${pagesHtml}</div></div>
     <div class="btn-row" style="justify-content:space-between">
       <button class="btn" id="rd-prev" ${chapter<=1&&page<=1?'disabled':''}>${I18N.t('prev_ch')}</button>
       <span class="chip">${I18N.t('chapter')} ${chapter} · ${page}/${PAGES_PER_CHAPTER}</span>
@@ -82,17 +89,30 @@ function openReader(m,chapter){
     Store.saveRead(m,chapter,page);
     document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{st.readerMode=b.dataset.mode;Store.save();render();});
     document.getElementById('rd-dark').onclick=()=>{st.readerDark=!st.readerDark;Store.save();render();};
+    document.getElementById('rd-dir').onclick=()=>{st.readerDir=st.readerDir==='rtl'?'ltr':'rtl';Store.save();render();};
+    document.getElementById('rd-bright').oninput=e=>{st.readerBrightness=Number(e.target.value);Store.save();
+      const pages=document.querySelector('#rd-box .pages');
+      if(pages)pages.style.filter='brightness('+(st.readerBrightness/100)+')';};
+    /* auto progress: track visible page in scroll modes */
+    if((mode==='vertical'||mode==='horizontal')&&'IntersectionObserver'in window){
+      const io=new IntersectionObserver(entries=>{
+        for(const en of entries)if(en.isIntersecting){
+          const pg=Number(en.target.dataset.page);
+          if(pg&&pg!==page){page=pg;Store.saveRead(m,chapter,page);}
+        }},{threshold:0.55});
+      document.querySelectorAll('#rd-box .page[data-page]').forEach(el=>io.observe(el));
+    }
     document.getElementById('rd-fs').onclick=()=>{const box=document.getElementById('rd-box');
       if(document.fullscreenElement)document.exitFullscreen();else if(box.requestFullscreen)box.requestFullscreen();};
     document.getElementById('rd-bm').onclick=()=>{
       Store.state.bookmarks[m.id]={chapter,page};Store.save();UI.toast('🔖');render();};
     document.getElementById('rd-zoom').oninput=e=>{zoom=Number(e.target.value);render();};
     document.getElementById('rd-next').onclick=()=>{
-      if(st.readerMode!=='vertical'&&page<PAGES_PER_CHAPTER)page+=st.readerMode==='double'?2:1;
+      if(!['vertical','horizontal'].includes(st.readerMode)&&page<PAGES_PER_CHAPTER)page+=st.readerMode==='double'?2:1;
       else if(chapter<DEMO_CHAPTERS){chapter++;page=1;}
       page=Math.min(page,PAGES_PER_CHAPTER);render();};
     document.getElementById('rd-prev').onclick=()=>{
-      if(st.readerMode!=='vertical'&&page>1)page-=st.readerMode==='double'?2:1;
+      if(!['vertical','horizontal'].includes(st.readerMode)&&page>1)page-=st.readerMode==='double'?2:1;
       else if(chapter>1){chapter--;page=PAGES_PER_CHAPTER;}
       page=Math.max(page,1);render();};
     document.querySelectorAll('[data-ch]').forEach(b=>b.onclick=()=>{chapter=Number(b.dataset.ch);page=1;render();});

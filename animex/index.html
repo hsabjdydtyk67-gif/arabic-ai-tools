@@ -6,6 +6,7 @@
 <title>ANIME X | عالم الأنمي</title>
 <meta name="description" content="ANIME X — عالم الأنمي: اكتشف الأنمي والمانجا والمانهوا، تتبّع تقدمك، واعرف مواعيد الحلقات. بيانات حقيقية من AniList.">
 <meta name="theme-color" content="#0b0614">
+<meta name="animex-version" content="2.0.0">
 <meta property="og:title" content="ANIME X | عالم الأنمي">
 <meta property="og:description" content="Anime & manga discovery, tracking and calendar — Arabic-first. Metadata by AniList.">
 <meta property="og:type" content="website">
@@ -25,6 +26,7 @@
 </div>
 
 <header id="topbar">
+  <button id="btn-menu" class="icon-btn" aria-label="القائمة">☰</button>
   <a class="brand" href="#/home" aria-label="ANIME X">
     <img src="logo.svg" alt="">
     <strong>ANIME <span>X</span></strong>
@@ -38,6 +40,7 @@
       <option value="en">English</option>
       <option value="fr">Français</option>
     </select>
+    <button id="btn-settings" class="icon-btn" aria-label="الإعدادات">⚙️</button>
     <button id="btn-profile" class="avatar-btn" aria-label="الملف الشخصي">👤</button>
   </div>
 </header>
@@ -59,6 +62,8 @@
 <script src="js/i18n.js"></script>
 <script src="js/store.js"></script>
 <script src="js/api.js"></script>
+<script src="js/providers.js"></script>
+<script src="js/cloud.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/player.js"></script>
 <script src="js/reader.js"></script>

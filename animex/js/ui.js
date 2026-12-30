@@ -2,6 +2,12 @@
 (function(){
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function title(m){return (m.title&&(m.title.english||m.title.romaji||m.title.native))||'—';}
+/* Data-saver setting swaps extraLarge covers for AniList medium covers. */
+function cover(m){
+  if(!m)return '';
+  if(window.Store&&Store.state.settings.dataSaver&&m.coverMedium)return m.coverMedium;
+  return m.cover||m.coverMedium||'';
+}
 function statusLabel(s){
   const map={RELEASING:{ar:'يُعرض الآن',en:'Releasing',fr:'En cours'},FINISHED:{ar:'مكتمل',en:'Finished',fr:'Terminé'},
   NOT_YET_RELEASED:{ar:'قادم',en:'Upcoming',fr:'À venir'},CANCELLED:{ar:'ملغي',en:'Cancelled',fr:'Annulé'},HIATUS:{ar:'متوقف',en:'Hiatus',fr:'En pause'}};
@@ -13,7 +19,7 @@ function card(m,extra){
     m.type==='MANGA'?(m.chapters?m.chapters+' '+I18N.t('chapters'):''):(m.episodes?m.episodes+' '+I18N.t('episodes'):'')]
     .filter(Boolean).join(' · ');
   return `<a class="card" href="#/title/${encodeURIComponent(m.id)}" aria-label="${esc(t)}">
-    <div class="cover">${m.cover?`<img loading="lazy" src="${esc(m.cover)}" alt="${esc(t)}" onerror="this.style.display='none'">`:''}
+    <div class="cover">${cover(m)?`<img loading="lazy" src="${esc(cover(m))}" alt="${esc(t)}" onerror="this.style.display='none'">`:''}
     ${m.score?`<span class="score">★ ${(m.score/10).toFixed(1)}</span>`:''}
     ${m.status?`<span class="status">${esc(statusLabel(m.status))}</span>`:''}</div>
     <div class="card-body"><div class="card-title">${esc(t)}</div>
@@ -26,6 +32,14 @@ function rail(titleText,items,extraFn){
 }
 function grid(items){return `<div class="grid">${items.map(m=>card(m)).join('')}</div>`;}
 function loading(n){return `<div class="grid">${'<div class="skeleton"></div>'.repeat(n||8)}</div>`;}
+function skeletonRail(titleText){
+  return `<section class="section"><div class="section-head"><h2>${esc(titleText)}</h2></div>
+  <div class="rail">${'<div class="skeleton sk-card"></div>'.repeat(6)}</div></section>`;
+}
+function emptyPanel(icon,head,body,btnHtml){
+  return `<section class="section"><div class="empty-panel"><div class="big">${icon}</div>
+  <h3>${esc(head)}</h3><p>${esc(body||'')}</p>${btnHtml||''}</div></section>`;
+}
 function state(icon,head,body,btn){
   return `<div class="state"><div class="big">${icon}</div><h3>${esc(head)}</h3><p>${esc(body||'')}</p>${btn||''}</div>`;
 }
@@ -52,5 +66,5 @@ function share(m){
   else if(navigator.clipboard)navigator.clipboard.writeText(url).then(()=>toast('🔗 '+url));
   else toast(url);
 }
-window.UI={esc,title,statusLabel,card,rail,grid,loading,state,errorState,toast,sheet,closeSheet,share};
+window.UI={esc,title,cover,statusLabel,card,rail,grid,loading,skeletonRail,emptyPanel,state,errorState,toast,sheet,closeSheet,share};
 })();

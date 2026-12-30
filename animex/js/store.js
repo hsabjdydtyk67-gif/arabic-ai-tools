@@ -12,8 +12,13 @@ const defaults={
   bookmarks:{},        // mediaId -> {chapter,page}
   collections:[],      // {id,name,items:[mediaId]}
   history:[],          // {kind,id,title,at}
-  settings:{spoiler:true,autoNext:true,subLang:'ar',subSize:100,subColor:'#ffffff',subBg:'rgba(0,0,0,.65)',subPos:90,readerMode:'vertical',readerDark:true,notif:false},
+  settings:{spoiler:true,autoNext:true,subLang:'ar',subSize:100,subColor:'#ffffff',subBg:'rgba(0,0,0,.65)',subPos:90,readerMode:'vertical',readerDark:true,notif:false,
+    /* v2 streaming settings */
+    quality:'auto',audioLang:'ja',autoSkipIntro:false,rememberPos:true,defaultSpeed:1,
+    theme:'dark',accent:'purple',density:'comfortable',dataSaver:false,
+    brightness:100,volume:100,notifEpisodes:true,notifNews:false,textSize:100,readerDir:'rtl',readerBrightness:100},
   admin:{featuredIds:[],announcement:'',hiddenGenres:[],providers:[]},
+  searchHistory:[],guest:false,cloudSession:null,
   errors:[]
 };
 let state;
@@ -21,6 +26,8 @@ try{state=Object.assign(JSON.parse(JSON.stringify(defaults)),JSON.parse(localSto
 catch(e){state=JSON.parse(JSON.stringify(defaults));}
 state.settings=Object.assign({},defaults.settings,state.settings||{});
 state.admin=Object.assign({},defaults.admin,state.admin||{});
+if(!Array.isArray(state.searchHistory))state.searchHistory=[];
+if(state.guest===undefined)state.guest=false;
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}}
 async function hash(pw){
   if(crypto&&crypto.subtle){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('animex:'+pw));
@@ -75,9 +82,11 @@ window.Store={
     state.readProgress[media.id]={chapter,page,snapshot:snap(media),updatedAt:Date.now()};
     pushHist('read',media);save();
   },
+  addSearch(q){q=(q||'').trim();if(!q)return;
+    state.searchHistory=[q,...state.searchHistory.filter(x=>x!==q)].slice(0,12);save();},
   logError(msg){state.errors.unshift({msg:String(msg).slice(0,300),at:Date.now()});state.errors=state.errors.slice(0,50);save();}
 };
-function snap(m){return{id:m.id,type:m.type,title:m.title,cover:m.cover,banner:m.banner,score:m.score,year:m.year,genres:m.genres,status:m.status,episodes:m.episodes,chapters:m.chapters,format:m.format,country:m.country};}
+function snap(m){return{id:m.id,type:m.type,title:m.title,cover:m.cover,coverMedium:m.coverMedium||'',banner:m.banner,score:m.score,year:m.year,genres:m.genres,status:m.status,episodes:m.episodes,chapters:m.chapters,format:m.format,country:m.country};}
 function pushHist(kind,m){
   state.history=state.history.filter(h=>!(h.kind===kind&&h.id===m.id));
   state.history.unshift({kind,id:m.id,title:(m.title&&(m.title.english||m.title.romaji))||'',at:Date.now()});
