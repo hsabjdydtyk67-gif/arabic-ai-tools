@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>عملية الفجر | لعبة أكشن ثلاثية الأبعاد</title>
+<meta name="description" content="لعبة أكشن وتصويب ثلاثية الأبعاد بقصة ومهام، تعمل في المتصفح على الهاتف والحاسوب.">
+<meta name="theme-color" content="#0b0f14">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/styles.css">
+<script type="importmap">{"imports":{"three":"./js/three.module.js"}}</script>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="vignette"></div>
+<div id="damageFlash"></div>
+<div id="hitmarker">✕</div>
+<div id="crosshair"><span></span><span></span><span></span><span></span></div>
+
+<!-- HUD -->
+<div id="hud" class="hidden">
+  <div id="objectiveBox"><div id="objectiveTitle">الهدف</div><div id="objectiveText">—</div><div id="objectiveProg"></div></div>
+  <canvas id="minimap" width="132" height="132"></canvas>
+  <div id="compass">شمال</div>
+  <div id="scoreBox">النقاط <b id="score">0</b></div>
+  <div id="healthBox">
+    <div class="barLabel">الصحة <span id="hpNum">100</span></div>
+    <div class="bar"><div id="hpBar"></div></div>
+    <div class="barLabel">الدرع <span id="armorNum">50</span></div>
+    <div class="bar armor"><div id="armorBar"></div></div>
+  </div>
+  <div id="ammoBox"><div id="weaponName">بندقية هجومية</div><div id="ammo"><b id="ammoMag">30</b> / <span id="ammoReserve">120</span></div><div id="reloadHint">R لإعادة التلقيم</div></div>
+  <div id="bossBox" class="hidden"><div>⚔️ القائد «الظل»</div><div class="bar boss"><div id="bossBar"></div></div></div>
+  <div id="toast"></div>
+  <button id="pauseBtn" aria-label="إيقاف مؤقت">⏸</button>
+  <!-- Mobile controls -->
+  <div id="touchUI">
+    <div id="joystick"><div id="stick"></div></div>
+    <button id="fireBtn">🔥</button>
+    <button id="jumpBtn">⬆</button>
+    <button id="reloadBtn">↻</button>
+    <button id="weaponBtn">🔫</button>
+  </div>
+</div>
+
+<!-- Main menu -->
+<section id="menu" class="screen">
+  <div class="menuInner">
+    <div class="badge">لعبة أكشن ثلاثية الأبعاد • قصة ومهام</div>
+    <h1>عملية <span>الفجر</span></h1>
+    <p class="tagline">مدينة سقطت في يد عصابة «الظل». أنت العميل «صقر»… مهمتك استعادتها، حيّاً حيّاً، حتى الفجر.</p>
+    <div class="menuBtns">
+      <button id="continueBtn" class="primary hidden">▶ متابعة القصة</button>
+      <button id="startBtn" class="primary">▶ ابدأ المهمة الأولى</button>
+      <button id="missionsBtn">🗂️ اختيار المهمة</button>
+      <button id="howBtn">🎮 طريقة اللعب</button>
+    </div>
+    <div class="settingsRow">
+      <label>الصعوبة
+        <select id="difficulty"><option value="0.7">سهلة</option><option value="1" selected>متوسطة</option><option value="1.45">صعبة</option></select>
+      </label>
+      <label>الجودة
+        <select id="quality"><option value="auto" selected>تلقائية</option><option value="low">منخفضة</option><option value="high">عالية</option></select>
+      </label>
+      <button id="muteBtn">🔊 الصوت</button>
+    </div>
+    <div id="progressInfo"></div>
+    <p class="foot">تعمل على الهاتف والحاسوب • بلا تحميل • تقدّمك محفوظ على جهازك</p>
+  </div>
+</section>
+
+<!-- Mission select -->
+<section id="missions" class="screen hidden">
+  <div class="panel">
+    <h2>🗂️ مهام القصة</h2>
+    <div id="missionList"></div>
+    <button class="backBtn" data-back>↩ رجوع</button>
+  </div>
+</section>
+
+<!-- How to play -->
+<section id="how" class="screen hidden">
+  <div class="panel">
+    <h2>🎮 طريقة اللعب</h2>
+    <div class="howGrid">
+      <div><h3>💻 الحاسوب</h3><p>WASD للحركة • الفأرة للنظر والتصويب • زر أيسر للإطلاق<br>Shift للركض • Space للقفز • R تلقيم • 1/2/3 تبديل السلاح • Esc إيقاف</p></div>
+      <div><h3>📱 الهاتف</h3><p>العصا اليسرى للحركة • اسحب يمين الشاشة للنظر<br>زر 🔥 للإطلاق • ⬆ قفز • ↻ تلقيم • 🔫 تبديل السلاح</p></div>
+      <div><h3>🎯 نصائح</h3><p>اختبئ خلف الحواجز، صوّب على الرأس لضرر مضاعف، واجمع الذخيرة والعلاج المضيئين في الساحة.</p></div>
+    </div>
+    <button class="backBtn" data-back>↩ رجوع</button>
+  </div>
+</section>
+
+<!-- Briefing -->
+<section id="briefing" class="screen hidden">
+  <div class="panel briefingPanel">
+    <div id="briefChapter"></div>
+    <h2 id="briefTitle"></h2>
+    <p id="briefStory"></p>
+    <div id="briefObjective"></div>
+    <button id="deployBtn" class="primary big">🚁 انطلق إلى المهمة</button>
+    <button class="backBtn" data-back>↩ رجوع</button>
+  </div>
+</section>
+
+<!-- Pause -->
+<section id="pause" class="screen hidden">
+  <div class="panel small">
+    <h2>⏸ إيقاف مؤقت</h2>
+    <button id="resumeBtn" class="primary">▶ استئناف</button>
+    <button id="restartBtn">↻ إعادة المهمة</button>
+    <button id="quitBtn">🏠 القائمة الرئيسية</button>
+  </div>
+</section>
+
+<!-- End -->
+<section id="endScreen" class="screen hidden">
+  <div class="panel small">
+    <h2 id="endTitle"></h2>
+    <p id="endText"></p>
+    <div id="endStats"></div>
+    <button id="nextBtn" class="primary">▶ المهمة التالية</button>
+    <button id="retryBtn">↻ إعادة المحاولة</button>
+    <button id="endMenuBtn">🏠 القائمة الرئيسية</button>
+  </div>
+</section>
+
+<div id="loading" class="hidden"><div class="spinner"></div><p>جارٍ تجهيز ساحة المعركة…</p></div>
+
+<script type="module" src="js/game.js"></script>
+</body>
+</html>
