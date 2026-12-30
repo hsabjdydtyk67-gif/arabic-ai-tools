@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RECAP X STUDIO — From Anime to Masterpiece</title>
+<meta name="description" content="RECAP X STUDIO — منصة إنتاج ملخصات الأنمي: تحليل الحلقة، كتابة السرد، الصوت، المشاهد، المونتاج والتصدير.">
+<meta name="theme-color" content="#08090D">
+<meta property="og:title" content="RECAP X STUDIO">
+<meta property="og:description" content="FROM ANIME TO MASTERPIECE — AI-powered anime recap & video production platform.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<div id="splash"><div class="splash-inner"><img src="logo.svg" alt="RECAP X STUDIO" class="splash-logo"><div class="splash-name">RECAP <span>X</span> STUDIO</div><div class="splash-tag">FROM ANIME TO MASTERPIECE</div><div class="splash-bar"><i></i></div></div></div>
+<div id="app" hidden>
+  <aside id="sidebar">
+    <div class="brand"><img src="logo.svg" alt=""><div><strong>RECAP <span>X</span></strong><small>STUDIO</small></div></div>
+    <nav id="sideNav"></nav>
+    <div class="side-foot">
+      <div class="engine-status" id="engineStatus"></div>
+      <button class="btn ghost sm" id="langBtn" type="button">EN / عربي</button>
+    </div>
+  </aside>
+  <div id="scrim" hidden></div>
+  <main id="main">
+    <header id="topbar">
+      <button id="menuBtn" class="icon-btn" type="button" aria-label="القائمة"></button>
+      <div class="top-title"><h1 id="pageTitle">RECAP X STUDIO</h1><p id="pageSub"></p></div>
+      <div class="top-actions">
+        <span id="saveState" class="save-state"></span>
+        <button class="btn primary sm" data-nav="new" type="button" id="newProjectBtn"></button>
+      </div>
+    </header>
+    <section id="view" tabindex="-1"></section>
+  </main>
+  <nav id="bottomNav"></nav>
+</div>
+<div id="toasts" aria-live="polite"></div>
+<div id="modalRoot"></div>
+<input type="file" id="globalFile" hidden>
+<script src="config.js"></script>
+<script src="js/store.js"></script>
+<script src="js/api.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/voice.js"></script>
+<script src="js/editor.js"></script>
+<script src="js/app.js"></script>
+<script src="js/studio.js"></script>
+<script src="js/studio2.js"></script>
+</body>
+</html>
