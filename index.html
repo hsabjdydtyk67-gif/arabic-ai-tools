@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>أدوات ذكاء اصطناعي مجانية بالعربية | Arabic AI Tools</title>
+<meta name="description" content="موقع مجاني يجمع أدوات ذكاء اصطناعي بالعربية: مولد عناوين فيديو، مولد سكريبت، ملخص نص، عداد كلمات، مولد أفكار، ومولد هاشتاغات. كل الأدوات تعمل في متصفحك مباشرة.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="container topbar-inner">
+    <a class="logo" href="#">🤖 أدوات <span>AI</span> العربية</a>
+    <nav>
+      <a href="#tools">الأدوات</a>
+      <a href="#how">كيف تعمل؟</a>
+      <a href="#ai-tools">أدوات ننصح بها</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<section class="hero">
+  <div class="container">
+    <span class="badge">مجانية • تعمل في المتصفح • بدون تسجيل</span>
+    <h1>أدوات ذكاء اصطناعي مجانية <br>باللغة العربية</h1>
+    <p>كل ما يحتاجه صانع المحتوى العربي في مكان واحد: عناوين تجذب المشاهدين، سكريبتات جاهزة، أفكار فيديو، تلخيص نصوص، وعداد كلمات. اكتب فكرتك، واحصل على النتيجة فوراً.</p>
+    <div class="hero-actions">
+      <a class="btn primary" href="#tools">ابدأ باستخدام الأدوات ↓</a>
+      <a class="btn ghost" href="#how">كيف تعمل؟</a>
+    </div>
+    <div class="stats">
+      <div><strong>6</strong><span>أدوات مجانية</span></div>
+      <div><strong>100%</strong><span>بدون تسجيل</span></div>
+      <div><strong>0</strong><span>تكلفة للاستخدام</span></div>
+    </div>
+  </div>
+</section>
+
+<div class="container">
+  <div class="ad-slot" data-ad-slot="homepage-top">
+    <span>مساحة إعلانية — استبدل هذا الصندوق بكود إعلانك لاحقاً (AdSense)</span>
+  </div>
+</div>
+
+<section id="tools" class="container">
+  <h2 class="section-title">🧰 الأدوات المجانية</h2>
+  <p class="section-sub">اختر أداة، أدخل النص أو الفكرة، ثم انسخ النتيجة بضغطة واحدة.</p>
+
+  <div class="tools-grid">
+    <!-- 1. مولد عناوين -->
+    <article class="card" id="tool-titles">
+      <h3>🎬 مولد عناوين فيديو</h3>
+      <p class="hint">اكتب موضوع الفيديو واحصل على 10 عناوين جذابة.</p>
+      <label>موضوع الفيديو</label>
+      <input type="text" id="titleTopic" placeholder="مثال: الصبر عند الغضب">
+      <button class="btn primary block" onclick="generateTitles()">ولّد 10 عناوين</button>
+      <div class="results" id="titleResults"></div>
+      <button class="btn ghost block" onclick="copyText('titleResults','انسخ كل العناوين')">📋 نسخ كل العناوين</button>
+    </article>
+
+    <!-- 2. مولد سكريبت -->
+    <article class="card" id="tool-script">
+      <h3>📝 مولد سكريبت فيديو قصير</h3>
+      <p class="hint">فكرة واحدة تكفي — نجهز لك سكريبت 30–40 ثانية: خطاف + جسم + خاتمة.</p>
+      <label>فكرة الفيديو</label>
+      <input type="text" id="scriptIdea" placeholder="مثال: كلمة صغيرة أثرها كبير">
+      <button class="btn primary block" onclick="generateScript()">ولّد السكريبت</button>
+      <div class="results script" id="scriptResults"></div>
+      <button class="btn ghost block" onclick="copyText('scriptResults','انسخ السكريبت')">📋 نسخ السكريبت</button>
+    </article>
+
+    <!-- 3. ملخص نص -->
+    <article class="card" id="tool-summary">
+      <h3>✂️ ملخص نص</h3>
+      <p class="hint">الصق نصاً طويلاً واحصل على أهم 3 جمل فيه.</p>
+      <label>النص المراد تلخيصه</label>
+      <textarea id="summaryInput" rows="5" placeholder="الصق النص هنا..."></textarea>
+      <button class="btn primary block" onclick="summarizeText()">لخّص النص</button>
+      <div class="results" id="summaryResults"></div>
+      <button class="btn ghost block" onclick="copyText('summaryResults','انسخ الملخص')">📋 نسخ الملخص</button>
+    </article>
+
+    <!-- 4. عداد كلمات -->
+    <article class="card" id="tool-counter">
+      <h3>🔢 عداد الكلمات والحروف</h3>
+      <p class="hint">العد يتم مباشرة أثناء الكتابة.</p>
+      <label>اكتب أو الصق النص</label>
+      <textarea id="counterInput" rows="5" placeholder="اكتب هنا..." oninput="countWords()"></textarea>
+      <div class="counter-box">
+        <div><strong id="wordCount">0</strong><span>كلمة</span></div>
+        <div><strong id="charCount">0</strong><span>حرف</span></div>
+        <div><strong id="charNoSpace">0</strong><span>حرف بدون فراغات</span></div>
+        <div><strong id="sentenceCount">0</strong><span>جملة</span></div>
+        <div><strong id="readTime">0</strong><span>دقيقة قراءة</span></div>
+      </div>
+      <button class="btn ghost block" onclick="clearCounter()">مسح النص</button>
+    </article>
+
+    <!-- 5. مولد أفكار -->
+    <article class="card" id="tool-ideas">
+      <h3>💡 مولد أفكار فيديو</h3>
+      <p class="hint">اختر التصنيف واضغط الزر — أفكار جديدة في كل مرة.</p>
+      <label>التصنيف</label>
+      <select id="ideaCategory">
+        <option value="islamic">إسلامي</option>
+        <option value="funny">مضحك</option>
+        <option value="edu">تعليمي</option>
+        <option value="all">كل التصنيفات</option>
+      </select>
+      <button class="btn primary block" onclick="generateIdeas()">ولّد 5 أفكار</button>
+      <div class="results" id="ideaResults"></div>
+      <button class="btn ghost block" onclick="copyText('ideaResults','انسخ الأفكار')">📋 نسخ الأفكار</button>
+    </article>
+
+    <!-- 6. هاشتاغات -->
+    <article class="card" id="tool-hashtags">
+      <h3>#️⃣ مولد عناوين وهاشتاغات</h3>
+      <p class="hint">حوّل أي نص أو عنوان إلى هاشتاغات جاهزة للنشر.</p>
+      <label>النص أو العنوان</label>
+      <input type="text" id="hashInput" placeholder="مثال: الصبر عند الغضب يغير حياتك">
+      <button class="btn primary block" onclick="generateHashtags()">ولّد الهاشتاغات</button>
+      <div class="results" id="hashResults"></div>
+      <button class="btn ghost block" onclick="copyText('hashResults','انسخ الهاشتاغات')">📋 نسخ الهاشتاغات</button>
+    </article>
+  </div>
+</section>
+
+<section id="how" class="container">
+  <h2 class="section-title">⚙️ كيف تعمل الأدوات؟</h2>
+  <div class="steps">
+    <div class="step"><span>1</span><h3>اختر الأداة</h3><p>من شبكة الأدوات أعلاه، حسب ما تحتاجه لفيديوك أو نصك.</p></div>
+    <div class="step"><span>2</span><h3>اكتب فكرتك</h3><p>موضوع، نص، أو جملة واحدة تكفي للبدء.</p></div>
+    <div class="step"><span>3</span><h3>انسخ النتيجة</h3><p>النتيجة تظهر فوراً، وانسخها بضغطة واحدة واستخدمها أينما تريد.</p></div>
+  </div>
+  <p class="note">🔒 خصوصيتك محفوظة: كل الأدوات تعمل داخل متصفحك، ولا يتم إرسال نصوصك إلى أي خادم.</p>
+</section>
+
+<div class="container">
+  <div class="ad-slot" data-ad-slot="homepage-middle">
+    <span>مساحة إعلانية — استبدل هذا الصندوق بكود إعلانك لاحقاً (AdSense)</span>
+  </div>
+</div>
+
+<section id="ai-tools" class="container">
+  <h2 class="section-title">⭐ أدوات ذكاء اصطناعي ننصح بها</h2>
+  <p class="section-sub">أدوات خارجية مشهورة يستخدمها صناع المحتوى. الروابط أدناه روابط عامة مؤقتة — استبدلها بروابط الإحالة (أفلييت) الخاصة بك لاحقاً.</p>
+  <div class="affiliate-grid">
+    <div class="aff-card"><h3>ChatGPT</h3><p>مساعد ذكاء اصطناعي للكتابة والأفكار والسكريبتات.</p><a href="https://chatgpt.com" target="_blank" rel="noopener" data-affiliate="chatgpt">زيارة الموقع ←</a></div>
+    <div class="aff-card"><h3>Canva</h3><p>تصميم صور مصغرة ومنشورات وفيديوهات بسهولة.</p><a href="https://www.canva.com" target="_blank" rel="noopener" data-affiliate="canva">زيارة الموقع ←</a></div>
+    <div class="aff-card"><h3>CapCut</h3><p>مونتاج فيديو سريع للهاتف والحاسوب، مناسب للفيديو العمودي.</p><a href="https://www.capcut.com" target="_blank" rel="noopener" data-affiliate="capcut">زيارة الموقع ←</a></div>
+    <div class="aff-card"><h3>ElevenLabs</h3><p>تحويل النص إلى صوت طبيعي بأصوات متعددة.</p><a href="https://elevenlabs.io" target="_blank" rel="noopener" data-affiliate="elevenlabs">زيارة الموقع ←</a></div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="container">
+    <p>© 2026 أدوات AI العربية — جميع الأدوات مجانية وتعمل في المتصفح.</p>
+    <p class="fine">هذا الموقع لا يجمع بياناتك. الإعلانات والروابط الخارجية ستُفعّل لاحقاً من قبل مالك الموقع.</p>
+  </div>
+</footer>
+
+<div id="toast" class="toast" role="status"></div>
+<script src="app.js"></script>
+</body>
+</html>
