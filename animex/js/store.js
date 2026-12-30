@@ -21,6 +21,7 @@ const defaults={
   admin:{featuredIds:[],announcement:'',hiddenGenres:[],providers:[]},
   searchHistory:[],guest:false,cloudSession:null,
   favCharacters:{},recentlyViewed:[],feedback:[],watchTogether:null,lastSeason:{},
+  userRatings:{},comments:{},activityDays:[],
   profiles:[{id:'default',name:'Guest',avatar:'👤',pinHash:null}],activeProfile:'default',profileData:{},
   errors:[]
 };
@@ -35,6 +36,9 @@ if(!state.favCharacters)state.favCharacters={};
 if(!Array.isArray(state.recentlyViewed))state.recentlyViewed=[];
 if(!Array.isArray(state.feedback))state.feedback=[];
 if(!state.lastSeason)state.lastSeason={};
+if(!state.userRatings)state.userRatings={};
+if(!state.comments)state.comments={};
+if(!Array.isArray(state.activityDays))state.activityDays=[];
 if(!Array.isArray(state.profiles)||!state.profiles.length)state.profiles=[{id:'default',name:'Guest',avatar:'👤',pinHash:null}];
 if(!state.activeProfile)state.activeProfile='default';
 if(!state.profileData)state.profileData={};
@@ -86,11 +90,11 @@ window.Store={
   },
   saveWatch(media,episode,position,duration){
     state.watchProgress[media.id]={episode,position,duration,snapshot:snap(media),updatedAt:Date.now()};
-    pushHist('watch',media);save();
+    pushHist('watch',media);this.touchActivity();save();
   },
   saveRead(media,chapter,page){
     state.readProgress[media.id]={chapter,page,snapshot:snap(media),updatedAt:Date.now()};
-    pushHist('read',media);save();
+    pushHist('read',media);this.touchActivity();save();
   },
   toggleFavCharacter(c){
     if(state.favCharacters[c.id])delete state.favCharacters[c.id];
@@ -112,7 +116,7 @@ window.Store={
   /* --- v4 local profiles: separate history/preferences per profile.
      Active profile's slices live at top level; switching snapshots them. --- */
   profile(){return state.profiles.find(x=>x.id===state.activeProfile)||state.profiles[0];},
-  _slices:['lists','favorites','watchProgress','readProgress','bookmarks','collections','history','settings','searchHistory','favCharacters','recentlyViewed','lastSeason'],
+  _slices:['lists','favorites','watchProgress','readProgress','bookmarks','collections','history','settings','searchHistory','favCharacters','recentlyViewed','lastSeason','userRatings','comments','activityDays'],
   _snapshot(){const o={};for(const k of this._slices)o[k]=JSON.parse(JSON.stringify(state[k]));return o;},
   async createProfile(name,avatar,pin){
     name=(name||'').trim();if(!name||state.profiles.length>=6)throw new Error('invalid');
@@ -125,8 +129,8 @@ window.Store={
     state.activeProfile=id;
     const data=state.profileData[id];
     if(data)for(const k of this._slices)if(data[k]!==undefined)state[k]=JSON.parse(JSON.stringify(data[k]));
-    else{for(const k of ['lists','favorites','watchProgress','readProgress','bookmarks','favCharacters','lastSeason'])state[k]={};
-      for(const k of ['collections','history','searchHistory','recentlyViewed'])state[k]=[];}
+    else{for(const k of ['lists','favorites','watchProgress','readProgress','bookmarks','favCharacters','lastSeason','userRatings','comments'])state[k]={};
+      for(const k of ['collections','history','searchHistory','recentlyViewed','activityDays'])state[k]=[];}
     state.settings=Object.assign({},defaults.settings,state.settings||{});
     save();return prof;},
   async setProfilePin(id,pin){
@@ -136,7 +140,7 @@ window.Store={
     if(id==='default'||id===state.activeProfile)return false;
     state.profiles=state.profiles.filter(x=>x.id!==id);delete state.profileData[id];save();return true;},
   exportLibrary(){
-    return JSON.stringify({app:'ANIME X',version:'4.0.0',exportedAt:new Date().toISOString(),
+    return JSON.stringify({app:'ANIME X',version:'4.1.0',exportedAt:new Date().toISOString(),
       profile:this.profile().name,lists:state.lists,favorites:state.favorites,
       watchProgress:state.watchProgress,readProgress:state.readProgress,
       collections:state.collections,settings:state.settings,
@@ -147,6 +151,33 @@ window.Store={
     for(const k of ['lists','favorites','watchProgress','readProgress','collections','favCharacters'])
       if(d[k]!==undefined)state[k]=d[k];
     if(d.settings)state.settings=Object.assign({},defaults.settings,d.settings);
+    save();},
+  touchActivity(){
+    const day=new Date().toISOString().slice(0,10);
+    if(!state.activityDays.includes(day)){state.activityDays.push(day);
+      state.activityDays=state.activityDays.slice(-365);}},
+  streak(){
+    const days=new Set(state.activityDays);let n=0;
+    const d=new Date();
+    if(!days.has(d.toISOString().slice(0,10)))d.setDate(d.getDate()-1);
+    while(days.has(d.toISOString().slice(0,10))){n++;d.setDate(d.getDate()-1);}
+    return n;},
+  setUserRating(media,score,review){
+    if(!score&&!review)delete state.userRatings[media.id];
+    else state.userRatings[media.id]={score:score||null,review:review||'',
+      snapshot:snap(media),at:Date.now()};
+    this.touchActivity();save();},
+  addComment(mediaId,text,episode){
+    text=(text||'').trim();if(!text)return null;
+    const c={id:'cm'+Date.now(),text:text.slice(0,500),
+      episode:episode||null,at:Date.now(),
+      author:(this.user()&&this.user().name)||this.profile().name||'Guest'};
+    (state.comments[mediaId]=state.comments[mediaId]||[]).unshift(c);
+    state.comments[mediaId]=state.comments[mediaId].slice(0,100);
+    this.touchActivity();save();return c;},
+  deleteComment(mediaId,id){
+    if(state.comments[mediaId])
+      state.comments[mediaId]=state.comments[mediaId].filter(c=>c.id!==id);
     save();},
   logError(msg){state.errors.unshift({msg:String(msg).slice(0,300),at:Date.now()});state.errors=state.errors.slice(0,50);save();}
 };

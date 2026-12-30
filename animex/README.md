@@ -1,4 +1,4 @@
-# ANIME X | عالم الأنمي — v4.0.0
+# ANIME X | عالم الأنمي — v4.1.0
 
 Premium Arabic-first anime & manga platform PWA. **Guests can use
 everything immediately with zero setup.** Real metadata, official trailer
@@ -7,6 +7,37 @@ only Google/cloud sync and licensed episode streaming need owner
 credentials (simple steps in `SUPABASE-SETUP.md`).
 
 **Live:** https://hsabjdydtyk67-gif.github.io/arabic-ai-tools/animex/
+
+## v4.1.0 — in-app watching + platform ideas
+
+- **▶ Watch Now hub** (`#/watch`, bottom nav): everything genuinely playable
+  inside the app — classics by category, curated collections, continue
+  watching, titles with official YouTube episode/trailer embeds.
+- **Classics library expanded 6 → 41 verified titles** (early anime,
+  Superman, Popeye, Betty Boop, Fleischer, Felix/silent, Casper, Woody,
+  feature films): each verified against archive.org (public-domain/CC0
+  licenseurl, MP4 HTTP 206, thumbnail 200). Search, category tabs, sort,
+  playlist next/prev, resume, continue-watching. Dynamic archive.org
+  discovery re-verifies license + MP4 + pre-1964 year per item before
+  listing (modern mislabeled uploads are excluded).
+- **Official YouTube episode embeds**: when AniList/Kitsu metadata lists a
+  YouTube streaming-episode/external link, Watch flow is licensed provider
+  → official YouTube episode embed (youtube-nocookie, in-app, with
+  embed-blocked fallback link) → official trailer → legal external links.
+  Availability badges distinguish playable / official embed / trailer /
+  metadata only.
+- **Playable-only filter** in search; discovery panel linking the hub.
+- Ideas adopted (original implementation, UX concepts only): simulcast
+  countdowns + badges (Crunchyroll/LiveChart concept), editor's picks &
+  curated collections (Crunchyroll), user ratings/reviews + comments
+  local (MyAnimeList/AniList/Anime Slayer), achievements/badges/streaks/
+  level (AniList stats), match % (AnimeLab concept), random picker wheel,
+  studios explore, legal offline classics downloads (Anime Witcher/Slayer
+  offline concept, legal content only), Arabic-first premium dark UI
+  (Witcher/Slayer audience expectation) with original ANIME X identity.
+  No branding/assets/code copied; no pirate sources.
+- Honest limit unchanged: modern licensed episodes/Arabic tracks in-app
+  require an owner licensing agreement with an official provider.
 
 ## v4.0.0 — premium streaming platform upgrade
 Original ANIME X design (not copied from any reference app). Backup of v3

@@ -350,3 +350,28 @@ body[data-density="compact"] .card-body{padding:8px 9px 10px}
 #topnav{overflow-x:auto;scrollbar-width:none;max-width:52vw}
 #topnav a{white-space:nowrap}
 @media(max-width:1400px){#topnav a:nth-child(n+8){display:none}}
+
+/* v4.1 in-app watching */
+.check-row{display:flex;align-items:center;gap:10px;min-height:48px;padding:10px 14px;margin:0 0 12px;
+  border:1px solid var(--line);border-radius:14px;background:var(--panel);font-weight:800;cursor:pointer}
+.check-row input{width:22px;height:22px;accent-color:var(--purple)}
+#cl-q{margin-bottom:12px}
+
+/* v4.1 premium polish + platform features */
+.hero{border-radius:26px;box-shadow:0 24px 60px rgba(0,0,0,.55),0 0 0 1px rgba(168,85,247,.25)}
+.hero h1{letter-spacing:-.5px;text-shadow:0 4px 24px rgba(0,0,0,.8)}
+.card:hover{transform:translateY(-4px);border-color:rgba(168,85,247,.55);box-shadow:0 16px 36px rgba(0,0,0,.45)}
+.cover img{transition:transform .35s ease}
+.card:hover .cover img{transform:scale(1.06)}
+.star-row{display:flex;gap:6px;margin:8px 0}
+.star-row button{font-size:34px;line-height:1;background:none;border:none;color:var(--muted);
+  cursor:pointer;min-width:48px;min-height:48px}
+.star-row button.on{color:#f5c13b;text-shadow:0 0 14px rgba(245,193,59,.55)}
+.comment{border-top:1px solid var(--line);padding:10px 0}
+.comment p{margin:6px 0}
+.badge-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px}
+.badge-item{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;
+  padding:14px 8px;border-radius:16px;border:1px solid var(--line);background:var(--panel2)}
+.badge-item span{font-size:30px}
+.badge-item.off{opacity:.42;filter:grayscale(.8)}
+.badge-item.on{border-color:rgba(245,193,59,.55);box-shadow:0 0 18px rgba(245,193,59,.14)}

@@ -1,9 +1,9 @@
-/* ANIME X app — router & pages. Version 4.0.0 (premium streaming platform) */
+/* ANIME X app — router & pages. Version 4.1.0 (premium streaming platform) */
 (function(){
 const view=document.getElementById('view');
 const GENRES=['Action','Adventure','Comedy','Drama','Fantasy','Horror','Mecha','Music','Mystery','Psychological','Romance','Sci-Fi','Slice of Life','Sports','Supernatural','Thriller'];
-const NAV=[['home','🏠','home'],['discover','🧭','discover'],['anime','🎬','anime'],
-['mylist','⭐','library'],['profile','👤','profile']];
+const NAV=[['home','🏠','home'],['watch','▶','watch_hub'],['discover','🧭','discover'],['anime','🎬','anime'],
+['profile','👤','profile']];
 /* Drawer: exactly the sections the owner specified, in order. */
 const DRAWER=[['home','🏠','home'],['anime','🎬','anime'],['manga','📚','manga'],
 ['manhwa','📖','manhwa'],['calendar','🗓️','calendar'],['mylist','⭐','library'],
@@ -12,11 +12,11 @@ const DRAWER=[['home','🏠','home'],['anime','🎬','anime'],['manga','📚','m
 ['history','🕘','history_page'],['collections','🗂️','collections_page'],
 ['settings','⚙️','settings_title'],['profile','👤','profile'],
 ['help','❓','help'],['about','ℹ️','about']];
-const DRAWER_EXTRA=[['discover','🧭','discover'],['movies','🍿','movies'],['classics','🎞️','classics'],
+const DRAWER_EXTRA=[['watch','▶','watch_hub'],['discover','🧭','discover'],['movies','🍿','movies'],['classics','🎞️','classics'],
 ['manhua','🐉','manhua'],['search','🔍','search'],['assistant','🤖','assistant'],
 ['diagnostics','📡','diagnostics'],['watchtogether','👥','watch_together']];
 function renderNav(route){
-  document.getElementById('topnav').innerHTML=[['home',,'home'],['discover',,'discover'],['anime',,'anime'],['movies',,'movies'],['manga',,'manga'],['manhwa',,'manhwa'],['calendar',,'calendar'],['mylist',,'library'],['notifications',,'notifications'],['settings',,'settings_title']].map(([r,,label])=>
+  document.getElementById('topnav').innerHTML=[['home',,'home'],['watch',,'watch_hub'],['discover',,'discover'],['anime',,'anime'],['movies',,'movies'],['manga',,'manga'],['manhwa',,'manhwa'],['calendar',,'calendar'],['mylist',,'library'],['notifications',,'notifications'],['settings',,'settings_title']].map(([r,,label])=>
     `<a href="#/${r}" class="${route===r?'active':''}">${I18N.t(label)}</a>`).join('');
   document.getElementById('bottomnav').innerHTML=NAV.map(([r,ic,label])=>
     `<a href="#/${r}" class="${route===r?'active':''}" aria-label="${I18N.t(label)}"><span class="ic">${ic}</span>${I18N.t(label)}</a>`).join('');
@@ -57,6 +57,49 @@ function progressExtra(kind){
     return `<div class="card-sub">${label}${pct?' · '+pct+'%':''}</div>${pct?`<div class="progress"><i style="width:${pct}%"></i></div>`:''}`;
   };
 }
+function countdownText(ts){
+  const diff=ts*1000-Date.now();
+  if(diff<=0)return '▶';
+  const d=Math.floor(diff/86400000),h=Math.floor(diff%86400000/3600000),
+        mi=Math.floor(diff%3600000/60000);
+  return (d?d+'d ':'')+h+'h '+mi+'m';
+}
+function achievements(){
+  const watched=Object.keys(Store.state.watchProgress).length;
+  const classicsWatched=Object.keys(Store.state.watchProgress)
+    .filter(id=>String(id).startsWith('classic-')).length;
+  const streak=Store.streak();
+  const list=[
+    ['▶','badge_first_watch',watched>=1],
+    ['🎞️','badge_classics',classicsWatched>=3],
+    ['⭐','badge_collector',Object.keys(Store.state.lists).length>=10],
+    ['✍️','badge_reviewer',Object.keys(Store.state.userRatings).length>=1],
+    ['🔥','badge_streak3',streak>=3],
+    ['🏆','badge_streak7',streak>=7],
+    ['✓','badge_completed',Object.values(Store.state.lists).some(e=>e.status==='COMPLETED')],
+    ['❤️','badge_favorites',Object.keys(Store.state.favorites).length>=5]
+  ];
+  const earned=list.filter(x=>x[2]).length;
+  return {list,earned,level:1+Math.floor((watched+earned*2)/5),streak};
+}
+function matchScore(m){
+  const myGenres=[...new Set(Object.values(Store.state.lists)
+    .flatMap(e=>e.snapshot.genres||[]))];
+  if(!myGenres.length||!m.genres||!m.genres.length)return null;
+  const hit=m.genres.filter(g=>myGenres.includes(g)).length;
+  return Math.min(99,55+hit*15+(m.score?Math.round(m.score/10):0));
+}
+function curatedCollectionsHtml(){
+  const cols=[
+    ['collection_early',Classics.list.filter(c=>(c.year||9999)<=1935)],
+    ['collection_golden',Classics.list.filter(c=>c.year>=1930&&c.year<=1945)],
+    ['collection_features',Classics.list.filter(c=>c.classic.category==='features'||(c.duration||0)>=60)],
+    ['collection_family',Classics.list.filter(c=>['casper','popeye','woody'].includes(c.classic.category))]
+  ];
+  return `<section class="section"><div class="section-head"><h2>🗂️ ${I18N.t('curated_collections')}</h2></div>
+  ${cols.filter(([,items])=>items.length).map(([key,items])=>
+    UI.rail('✨ '+I18N.t(key)+' ('+items.length+')',items.slice(0,12))).join('')}</section>`;
+}
 function currentSeason(){
   const m=new Date().getMonth();
   return {season:['WINTER','WINTER','SPRING','SPRING','SPRING','SUMMER','SUMMER','SUMMER','FALL','FALL','FALL','WINTER'][m],
@@ -93,7 +136,7 @@ async function pageHome(){
       for(const s of list){if(!seen.has(s.media.id)){seen.add(s.media.id);
         out.push(Object.assign({},s.media,{_ep:s.episode,_at:s.airingAt}));}}return out;};
     const newEpMedia=dedupeEps(newEps);
-    const epExtra=item=>item._ep?`<div class="card-sub">🗓️ ${I18N.t('episode')} ${item._ep} · ${new Date(item._at*1000).toLocaleDateString(I18N.lang==='ar'?'ar-EG':I18N.lang,{day:'numeric',month:'short'})}</div>`:'';
+    const epExtra=item=>item._ep?`<div class="card-sub">📺 ${I18N.t('simulcast')} · ${I18N.t('episode')} ${item._ep} · ⏳ ${countdownText(item._at)}</div>`:'';
     const langAvail=Providers.languageAvailability(null);
     setView(`
     <section class="carousel" id="hero-carousel" aria-label="${I18N.t('featured')}">
@@ -120,7 +163,11 @@ async function pageHome(){
     ${UI.rail('🔥 '+I18N.t('trending'),trending)}
     ${UI.top10('🏆 '+I18N.t('top10'),popular)}
     ${recentlyWatched.length?UI.rail('🕘 '+I18N.t('recently_watched'),recentlyWatched,progressExtra('watch')):''}
-    ${UI.rail('🎞️ '+I18N.t('classics'),Classics.list)}
+    ${UI.rail('▶ '+I18N.t('watch_hub')+' — '+I18N.t('classics')+' ('+Classics.list.length+' '+I18N.t('verified_catalog')+')',Classics.list.slice(0,14))}
+    <div class="btn-row" style="margin:-6px 0 18px"><a class="btn primary" href="#/watch">▶ ${I18N.t('watch_hub')}</a>
+    <a class="btn" href="#/classics">🎞️ ${I18N.t('classics_library')}</a></div>
+    ${UI.rail('✨ '+I18N.t('editor_picks'),[...Classics.list.slice(0,4),...trending.slice(0,8)])}
+    ${curatedCollectionsHtml()}
     ${newEpMedia.length?UI.rail('🆕 '+I18N.t('new_episodes'),newEpMedia.slice(0,14),epExtra):''}
     ${UI.lazyRail('airing','📺 '+I18N.t('currently_airing'))}
     ${UI.lazyRail('popular','⭐ '+I18N.t('popular'))}
@@ -288,7 +335,7 @@ async function pageDetail(id){
     [I18N.t('genres'),(m.genres||[]).join(' • ')||'—'],
     [I18N.t('age_rating'),m.ageRating||'—'],
     ...(m.duration?[[I18N.t('duration_min'),m.duration+' '+I18N.t('duration_min')]]:[]),
-    [I18N.t('availability'),I18N.t({full:'avail_full',trailer:'avail_trailer',metadata:'avail_metadata',none:'avail_none'}[Providers.availability(m)])],
+    [I18N.t('availability'),I18N.t({full:'avail_full',embed:'avail_embed',trailer:'avail_trailer',metadata:'avail_metadata',none:'avail_none'}[Providers.availability(m)])],
     [I18N.t('audio_avail'),(Providers.languageAvailability(m).audio||[]).join(', ')||I18N.t('provider_dependent')],
     [I18N.t('subtitles_avail'),(Providers.languageAvailability(m).subtitles||[]).join(', ')||I18N.t('provider_dependent')],
     [I18N.t('quality_avail'),Providers.configured().length?I18N.t('quality_source'):I18N.t('provider_dependent')]];
@@ -304,7 +351,7 @@ async function pageDetail(id){
           ${m.score?`<span class="chip gold">★ ${(m.score/10).toFixed(1)}</span>`:''}
           ${m.year?`<span class="chip">${m.year}</span>`:''}
           ${(m.genres||[]).slice(0,4).map(g=>`<span class="chip">${UI.esc(g)}</span>`).join('')}
-          ${m.nextAiring&&m.nextAiring.airingAt?`<span class="chip red">🗓️ ${m.nextAiring.episode?I18N.t('episode')+' '+m.nextAiring.episode+' · ':''}${new Date(m.nextAiring.airingAt*1000).toLocaleString(I18N.lang==='ar'?'ar-EG':I18N.lang)}</span>`:''}
+          ${m.nextAiring&&m.nextAiring.airingAt?`<span class="chip red">🗓️ ${m.nextAiring.episode?I18N.t('episode')+' '+m.nextAiring.episode+' · ':''}${new Date(m.nextAiring.airingAt*1000).toLocaleString(I18N.lang==='ar'?'ar-EG':I18N.lang)} · ⏳ ${countdownText(m.nextAiring.airingAt)}</span>`:''}
         </div>
         <div class="btn-row">
           ${isManga?`<button class="btn primary watch-now" id="btn-read">${Store.state.readProgress[m.id]?I18N.t('continue_reading_btn'):I18N.t('read')}</button>`
@@ -328,7 +375,9 @@ async function pageDetail(id){
   <div class="panel"><div class="kv">${kv.map(([k,v])=>`<div><b>${UI.esc(k)}</b>${UI.esc(v)}</div>`).join('')}</div></div>
   <div class="panel"><h3>${m.classic?'🎞️ '+I18N.t('classics_badge')
       :Providers.configured().length?'▶ '+I18N.t('playable_in_app')
+      :Providers.officialEmbeds(m).length?'▶ '+I18N.t('avail_embed')
       :'⚖️ '+I18N.t('external_only')+(m.trailer?' + 🎬 '+I18N.t('trailer'):'')}</h3>
+    ${!m.classic&&!Providers.configured().length?`<p class="synopsis">${I18N.t('licensed_note')}</p>`:''}
     ${m.classic?`<p class="synopsis">${I18N.t('classics_note')}</p>
       <p class="card-sub">Internet Archive · ${UI.esc(m.classic.license)}</p>`:''}
     ${m.trailer?`<div class="trailer-wrap"><iframe title="${I18N.t('trailer')}"
@@ -354,14 +403,30 @@ async function pageDetail(id){
         ${I18N.t('season_n')} ${i+1}${sm.year?' · '+sm.year:''}</button>`).join('')}</div>`:''}
     <div id="episode-list">${UI.loading(4)}</div>
   </section>`:''}
+  <div class="panel" id="my-rating-panel"><h3>⭐ ${I18N.t('my_rating')}${matchScore(m)?` · 💜 ${matchScore(m)}% ${I18N.t('match_score')}`:''}</h3>
+    <div class="star-row" role="radiogroup" aria-label="${I18N.t('my_rating')}">
+      ${[1,2,3,4,5].map(n=>`<button data-star="${n}" class="${(Store.state.userRatings[m.id]||{}).score>=n?'on':''}" aria-label="${n}★">${(Store.state.userRatings[m.id]||{}).score>=n?'★':'☆'}</button>`).join('')}
+    </div>
+    <div class="field"><label>${I18N.t('my_review')}</label>
+      <textarea class="input" id="my-review" rows="2" placeholder="${I18N.t('review_ph')}">${UI.esc((Store.state.userRatings[m.id]||{}).review||'')}</textarea></div>
+    <div class="btn-row"><button class="btn primary small" id="save-review">${I18N.t('save_review')}</button></div>
+  </div>
+  <div class="panel" id="comments-panel"><h3>💬 ${I18N.t('comments')}</h3>
+    <p class="card-sub">${I18N.t('comments_local')}</p>
+    <div class="field"><textarea class="input" id="comment-text" rows="2" placeholder="${I18N.t('comment_ph')}"></textarea></div>
+    <div class="btn-row"><button class="btn primary small" id="add-comment">${I18N.t('add_comment')}</button></div>
+    <div id="comment-list">${(Store.state.comments[m.id]||[]).map(c=>`
+      <div class="comment"><strong>${UI.esc(c.author)}</strong>
+      <span class="card-sub">${new Date(c.at).toLocaleString()}${c.episode?' · '+I18N.t('episode')+' '+c.episode:''}</span>
+      <p>${UI.esc(c.text)}</p>
+      <button class="btn ghost small" data-del-comment="${UI.esc(c.id)}">✕</button></div>`).join('')}</div>
+  </div>
   ${m.relations&&m.relations.length?UI.rail('🔗 '+I18N.t('related'),m.relations.map(r=>r.media)):''}
   ${m.recommendations&&m.recommendations.length?UI.rail('💜 '+I18N.t('similar'),m.recommendations):''}
   `);
   const zone=document.getElementById('watch-zone');
   let current=m; /* season currently shown in episode list */
-  function showProviderPanel(media,episode){
-    zone.innerHTML=Player.legalProviders(media);
-    zone.scrollIntoView({behavior:'smooth'});
+  function bindTestStream(media,episode){
     const t=document.getElementById('btn-test-stream');
     if(t)t.onclick=()=>{
       const meta=episodeMeta(media);
@@ -370,11 +435,62 @@ async function pageDetail(id){
         {total:media.episodes||12,epTitles:titles,seasons:playerSeasons(m,seasons),rootId:m.id,
          resolveEpisode:ep=>Providers.resolvePlayback(media,ep)});};
   }
+  function showProviderPanel(media,episode){
+    zone.innerHTML=Player.legalProviders(media);
+    zone.scrollIntoView({behavior:'smooth'});
+    bindTestStream(media,episode);
+  }
+  /* Official YouTube episode embed, inside the app (youtube-nocookie).
+     Fallback link shown because channel owners may block embedding. */
+  function showEmbed(media,episode){
+    const embeds=Providers.officialEmbeds(media);
+    if(!embeds.length)return false;
+    const cur=embeds.find(e=>e.episode===episode)||embeds[0];
+    zone.innerHTML=`<div class="panel"><h3>▶ ${I18N.t('official_episode')}${cur.episode?' · '+I18N.t('episode')+' '+cur.episode:''}</h3>
+      <p class="synopsis">${I18N.t('official_embed_note')}</p>
+      <div class="trailer-wrap"><iframe title="${UI.esc(cur.title||I18N.t('official_episode'))}"
+        src="https://www.youtube-nocookie.com/embed/${UI.esc(cur.youtubeId)}?autoplay=1&rel=0"
+        allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowfullscreen
+        referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+      <p class="card-sub">${UI.esc(cur.site)}${cur.title?' · '+UI.esc(cur.title):''}</p>
+      <p class="card-sub">${I18N.t('embed_blocked')}</p>
+      <div class="btn-row"><a class="btn primary" href="${UI.esc(cur.url)}" target="_blank" rel="noopener noreferrer">${I18N.t('open_youtube')}</a></div>
+      ${embeds.length>1?`<div class="tabs" style="flex-wrap:wrap;margin-top:10px">${embeds.map(e=>
+        `<button data-embed-ep="${e.episode||''}" data-embed-id="${UI.esc(e.youtubeId)}" class="${e.youtubeId===cur.youtubeId?'active':''}">${e.episode?I18N.t('episode')+' '+e.episode:UI.esc(e.site)}</button>`).join('')}</div>`:''}
+      </div>`+Player.legalProviders(media);
+    zone.scrollIntoView({behavior:'smooth'});
+    bindTestStream(media,episode);
+    zone.querySelectorAll('[data-embed-id]').forEach(b=>b.onclick=()=>{
+      const e=embeds.find(x=>x.youtubeId===b.dataset.embedId);
+      if(e)showEmbed(media,e.episode||episode);});
+    const prevProg=Store.state.watchProgress[media.id];
+    if(!prevProg||prevProg.episode!==(cur.episode||episode||1))
+      Store.saveWatch(media,cur.episode||episode||1,0,0);
+    return true;
+  }
+  function showTrailer(media,episode){
+    if(!media.trailer||!media.trailer.youtubeId)return false;
+    zone.innerHTML=`<div class="panel"><h3>🎬 ${I18N.t('trailer')}</h3>
+      <div class="trailer-wrap"><iframe title="${I18N.t('trailer')}"
+        src="https://www.youtube-nocookie.com/embed/${UI.esc(media.trailer.youtubeId)}?autoplay=1&rel=0"
+        allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowfullscreen
+        referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+      <p class="card-sub">🎬 ${I18N.t('trailer')} — YouTube (official embed) · ${I18N.t('licensed_note')}</p>
+      </div>`+Player.legalProviders(media);
+    zone.scrollIntoView({behavior:'smooth'});
+    bindTestStream(media,episode);
+    return true;
+  }
+  /* Watch flow: licensed provider source → official YouTube episode embed
+     → official trailer embed → legal external provider links. */
   async function watch(media,episode){
     const meta=episodeMeta(media);
     const titles={};for(const k in meta)titles[k]=meta[k].title;
     const played=await playEpisode(media,episode,media.episodes||12,titles,playerSeasons(m,seasons));
-    if(!played)showProviderPanel(media,episode);
+    if(played)return;
+    if(showEmbed(media,episode))return;
+    if(showTrailer(media,episode))return;
+    showProviderPanel(media,episode);
   }
   function renderEpisodes(media){
     const box=document.getElementById('episode-list');if(!box)return;
@@ -388,7 +504,9 @@ async function pageDetail(id){
       const e=meta[n];
       const isCurrent=prog&&prog.episode===n;
       const pct=isCurrent&&prog.duration?Math.min(100,Math.round(prog.position/prog.duration*100)):0;
-      const avail=e&&e.site?`<span class="avail-chip">${I18N.t('available_on')} ${UI.esc(e.site)}</span>`
+      const epEmbed=Providers.officialEmbeds(media).find(x=>x.episode===n);
+      const avail=epEmbed?`<span class="avail-chip">▶ ${I18N.t('avail_embed')} · ${UI.esc(epEmbed.site)}</span>`
+        :e&&e.site?`<span class="avail-chip">${I18N.t('available_on')} ${UI.esc(e.site)}</span>`
         :hasProvider?`<span class="avail-chip">${I18N.t('availability')}: ▶</span>`
         :`<span class="avail-chip dep">${I18N.t('provider_dependent')}</span>`;
       return `<button class="ep-card ${isCurrent?'current':''}" data-episode="${n}"
@@ -412,9 +530,10 @@ async function pageDetail(id){
     b.innerHTML=(on?'❤️':'🤍')+' '+I18N.t('fav_character');});
   if(m.classic){
     zone.innerHTML='';
-    document.getElementById('btn-watch').onclick=()=>Classics.play(m);
+    const playlist=Classics.list.filter(c=>c.classic.category===m.classic.category);
+    document.getElementById('btn-watch').onclick=()=>Classics.play(m,playlist);
     const epBox=document.getElementById('episode-list');
-    if(epBox)epBox.innerHTML=`<div class="ep-list">${Classics.list.map((c,i)=>`
+    if(epBox)epBox.innerHTML=`<div class="ep-list">${playlist.map((c,i)=>`
       <button class="ep-card ${c.id===m.id?'current':''}" data-classic="${UI.esc(c.id)}">
         <span class="ep-thumb"><img loading="lazy" src="${UI.esc(c.cover)}" alt="" onerror="this.remove()">
         <span class="ep-num">${i+1}</span><span class="ep-play">▶</span></span>
@@ -422,7 +541,7 @@ async function pageDetail(id){
         <span class="ep-meta">${c.year} · 🎞️ ${I18N.t('classics_badge')}</span></span>
       </button>`).join('')}</div>`;
     document.querySelectorAll('[data-classic]').forEach(b=>b.onclick=()=>{
-      const c=Classics.byId(b.dataset.classic);if(c)Classics.play(c);});
+      const c=Classics.byId(b.dataset.classic);if(c)Classics.play(c,playlist);});
   }else if(isManga){
     zone.innerHTML=Player.legalProviders(m);
     const t=document.getElementById('btn-test-stream');
@@ -462,6 +581,22 @@ async function pageDetail(id){
   document.getElementById('btn-collection').onclick=()=>collectionPicker(m);
   const rev=document.getElementById('btn-reveal');
   if(rev)rev.onclick=()=>{document.getElementById('synopsis').classList.remove('blurred');rev.remove();};
+  let myScore=(Store.state.userRatings[m.id]||{}).score||0;
+  document.querySelectorAll('[data-star]').forEach(b=>b.onclick=()=>{
+    myScore=Number(b.dataset.star);
+    document.querySelectorAll('[data-star]').forEach(x=>{
+      const on=Number(x.dataset.star)<=myScore;
+      x.classList.toggle('on',on);x.textContent=on?'★':'☆';});});
+  document.getElementById('save-review').onclick=()=>{
+    Store.setUserRating(m,myScore,document.getElementById('my-review').value.trim());
+    UI.toast('⭐ '+I18N.t('saved'));};
+  document.getElementById('add-comment').onclick=()=>{
+    const txt=document.getElementById('comment-text').value;
+    if(!txt.trim()){UI.toast('✕');return;}
+    Store.addComment(m.id,txt,saved?saved.episode:null);
+    pageDetail(m.id);};
+  document.querySelectorAll('[data-del-comment]').forEach(b=>b.onclick=()=>{
+    Store.deleteComment(m.id,b.dataset.delComment);pageDetail(m.id);});
 }
 function collectionPicker(m){
   const cols=Store.state.collections;
@@ -503,7 +638,7 @@ async function pageCalendar(){
       ${list.map(s=>`<a class="airing" href="#/title/${encodeURIComponent(s.media.id)}">
         ${s.media.cover?`<img loading="lazy" src="${UI.esc(s.media.cover)}" alt="">`:''}
         <div class="grow"><strong>${UI.esc(UI.title(s.media))}</strong>
-        <div class="card-sub">${I18N.t('episode')} ${s.episode||'—'} · ${new Date(s.airingAt*1000).toLocaleTimeString(I18N.lang==='ar'?'ar-EG':I18N.lang,{hour:'2-digit',minute:'2-digit'})} · ${I18N.t({full:'avail_full',trailer:'avail_trailer',metadata:'avail_metadata',none:'avail_none'}[Providers.availability(s.media)])}</div></div>
+        <div class="card-sub">${I18N.t('episode')} ${s.episode||'—'} · ${new Date(s.airingAt*1000).toLocaleTimeString(I18N.lang==='ar'?'ar-EG':I18N.lang,{hour:'2-digit',minute:'2-digit'})} · ${I18N.t({full:'avail_full',embed:'avail_embed',trailer:'avail_trailer',metadata:'avail_metadata',none:'avail_none'}[Providers.availability(s.media)])}</div></div>
         ${s.media.score?`<span class="chip gold">★ ${(s.media.score/10).toFixed(1)}</span>`:''}</a>`).join('')}</div>`).join('')
       :UI.state('🗓️',I18N.t('empty'),calMode==='mine'?I18N.t('notif_empty'):'');
   }
@@ -659,6 +794,14 @@ async function pageDiscover(){
         .map(([k,g])=>`<button data-mood="${g}">${I18N.t(k)}</button>`).join('')}
     </div>
     <div id="disc-tool"></div></div>
+  <div class="panel"><h3>🎡 ${I18N.t('random_picker')}</h3>
+    <div class="btn-row"><button class="btn primary" id="disc-wheel">${I18N.t('spin')}</button></div>
+    <div id="wheel-result"></div>
+    <h3 style="margin-top:16px">🏢 ${I18N.t('studios_explore')}</h3>
+    <div class="tabs" style="flex-wrap:wrap" id="studio-tabs">
+      ${['MAPPA','ufotable','Wit Studio','Madhouse','Bones','Kyoto Animation','Toei Animation','Studio Ghibli'].map(s=>
+        `<button data-studio="${s}">${s}</button>`).join('')}
+    </div><div id="studio-result"></div></div>
   <div class="panel"><h3>🍂 ${I18N.t('season_discover')}</h3>
     <div class="filters">
       <div class="field"><label>${I18N.t('season')}</label><select class="input" id="disc-season">
@@ -675,6 +818,10 @@ async function pageDiscover(){
       <button data-sort="SCORE_DESC">🏆 ${I18N.t('top_rated')}</button>
     </div>
     <div id="disc-ranks">${UI.loading(4)}</div></div>
+  <div class="panel"><h3>▶ ${I18N.t('watch_hub')}</h3>
+    <p class="synopsis">${I18N.t('watch_hub_note')}</p>
+    <div class="btn-row"><a class="btn primary" href="#/watch">▶ ${I18N.t('playable_only')}</a>
+    <a class="btn" href="#/classics">🎞️ ${I18N.t('classics_library')} (${Classics.list.length})</a></div></div>
   <div class="btn-row"><a class="btn primary" href="#/search">🔍 ${I18N.t('advanced_filters')}</a></div>
   <div id="disc-rec"></div>`);
   async function loadSeasonal(){
@@ -727,6 +874,24 @@ async function pageDiscover(){
   });
   document.querySelectorAll('[data-mood]').forEach(b=>b.onclick=()=>
     showTool(()=>API.list({type:'ANIME',sort:['SCORE_DESC'],genre:b.dataset.mood})));
+  document.getElementById('disc-wheel').onclick=async()=>{
+    const box=document.getElementById('wheel-result');
+    box.innerHTML='<p class="card-sub">🎡 …</p>';
+    try{
+      const pool=[...Classics.list,...await API.list({type:'ANIME',sort:['POPULARITY_DESC'],perPage:30})];
+      let i=0;const iv=setInterval(()=>{
+        const pick=pool[Math.floor(Math.random()*pool.length)];
+        box.innerHTML=UI.grid([pick]);
+        if(++i>=8){clearInterval(iv);
+          box.innerHTML=`<p class="synopsis">🎉 ${UI.esc(UI.title(pick))}</p>`+UI.grid([pick]);}
+      },140);
+    }catch(e){box.innerHTML=UI.errorState();}};
+  document.querySelectorAll('[data-studio]').forEach(b=>b.onclick=async()=>{
+    const box=document.getElementById('studio-result');box.innerHTML=UI.loading(6);
+    try{
+      const items=await API.list({type:'ANIME',sort:['POPULARITY_DESC'],studio:b.dataset.studio,perPage:18});
+      box.innerHTML=items.length?UI.grid(items):UI.state('🏢',I18N.t('empty'),'');
+    }catch(e){box.innerHTML=UI.errorState();}});
   /* personalized recommendations */
   const myGenres=[...new Set(Object.values(Store.state.lists).flatMap(e=>e.snapshot.genres||[]))];
   if(myGenres.length){
@@ -747,6 +912,13 @@ function pageDownloads(){
     <button class="btn" id="dl-demo-pages">⬇️ Demo reader pages (SVG)</button>
     <button class="btn" id="dl-clear-cache">🧹 Cache</button>
   </div><p class="card-sub" id="storage-info"></p></div>
+  <section class="section"><div class="section-head"><h2>🎞️ ${I18N.t('offline_classics')}</h2></div>
+    <div class="grid">${Classics.list.slice(0,12).map(c=>`
+      <div class="card"><div class="cover"><img loading="lazy" src="${UI.esc(c.cover)}" alt="" onerror="this.style.display='none'">
+      <span class="status">${c.year||''}</span></div>
+      <div class="card-body"><div class="card-title">${UI.esc(UI.title(c))}</div>
+      <div class="btn-row"><a class="btn primary small" href="${UI.esc(c.classic.src)}" download target="_blank" rel="noopener">${I18N.t('download_classic')}</a></div>
+      </div></div>`).join('')}</div></section>
   ${unique.length?`<section class="section"><div class="section-head"><h2>💾 ${I18N.t('mylist')} (offline metadata)</h2></div>${UI.grid(unique)}</section>`
     :UI.state('⬇️',I18N.t('empty'),'')}`);
   document.getElementById('dl-demo-pages').onclick=()=>{
@@ -896,6 +1068,12 @@ function pageProfile(){
       <div class="stat"><b>${Math.round(Object.values(Store.state.watchProgress).reduce((a,p)=>a+(p.position||0),0)/60)}</b><span>⏱ ${I18N.t('stats_hours')}</span></div>
       <div class="stat"><b>${Object.keys(Store.state.favCharacters).length}</b><span>🧑‍🎤 ${I18N.t('characters')}</span></div>
     </div></section>
+  ${(()=>{const a=achievements();return `<div class="panel"><h3>🏅 ${I18N.t('achievements')}</h3>
+    <p class="synopsis">🔥 ${I18N.t('streak')}: <strong>${a.streak}</strong> ${I18N.t('streak_days')} ·
+    ⭐ ${I18N.t('level')} <strong>${a.level}</strong> · ${a.earned}/${a.list.length}</p>
+    <div class="badge-grid">${a.list.map(([ic,key,on])=>`
+      <div class="badge-item ${on?'on':'off'}"><span>${ic}</span>
+      <strong>${I18N.t(key)}</strong><small>${on?'✓':I18N.t('locked')}</small></div>`).join('')}</div></div>`;})()}
   <div class="panel"><h3>⚙️ ${I18N.t('settings')}</h3>
     <label class="switch-row"><span>🙈 ${I18N.t('spoiler')}</span>
       <input type="checkbox" id="set-spoiler" ${st.spoiler?'checked':''}></label>
@@ -1047,7 +1225,7 @@ function pageSettings(){
       <a class="btn" href="#/downloads">⬇️ ${I18N.t('downloads')}</a>
       <button class="btn danger" id="set-clear-all">🗑️ ${I18N.t('clear_all')}</button>
     </div>
-    <p class="card-sub" style="padding-top:10px">${I18N.t('version')} 4.0.0 · ANIME X</p>
+    <p class="card-sub" style="padding-top:10px">${I18N.t('version')} 4.1.0 · ANIME X</p>
   </div>
   <div class="panel settings-group"><h3>🔒 ${I18N.t('privacy')}</h3>
     ${row(I18N.t('history_page'),toggle('privacyHistory'))}
@@ -1255,6 +1433,7 @@ function pageSearch(){
       <select class="input" disabled><option>${I18N.t('provider_dependent')}</option></select></div>
   </div>
   <p class="card-sub">⚖️ ${I18N.t('arabic_avail_note')}</p>
+  <label class="check-row"><input type="checkbox" id="f-playable"> ▶ ${I18N.t('playable_only')}</label>
   <button class="btn primary" id="btn-do-search" style="width:100%">🔍 ${I18N.t('search')}</button>
   <section class="section"><div class="section-head"><h2>${I18N.t('results')}</h2></div>
   <div id="search-results">${UI.state('🔍',I18N.t('search'),I18N.t('search_ph'))}</div></section>`);
@@ -1272,7 +1451,16 @@ function pageSearch(){
         studio:document.getElementById('f-studio').value.trim()||undefined,
         season:document.getElementById('f-season').value||undefined,
         sort:['POPULARITY_DESC'],perPage:30});
-      box.innerHTML=items.length?UI.grid(items):UI.state('🔍',I18N.t('empty'),'');
+      let out=items;
+      if(document.getElementById('f-playable').checked){
+        const q=document.getElementById('q').value.trim();
+        const classics=q?Classics.searchLocal(q,'all','popular'):[];
+        out=[...classics,...items.filter(m=>['full','embed','trailer'].includes(Providers.availability(m)))];
+        box.innerHTML=out.length?UI.grid(out):UI.state('▶',I18N.t('no_playable'),'',
+          `<a class="btn primary" href="#/watch">▶ ${I18N.t('watch_hub')}</a>`);
+        return;
+      }
+      box.innerHTML=out.length?UI.grid(out):UI.state('🔍',I18N.t('empty'),'');
     }catch(e){box.innerHTML=UI.errorState();}
   }
   document.getElementById('btn-do-search').onclick=run;
@@ -1388,22 +1576,111 @@ function pageCollections(){
     Store.state.collections=Store.state.collections.filter(c=>c.id!==b.dataset.delCol2);
     Store.save();pageCollections();});
 }
+function classicCard(c,playlist){
+  const prog=Store.state.watchProgress[c.id];
+  const pct=prog&&prog.duration?Math.min(100,Math.round(prog.position/prog.duration*100)):0;
+  return `<div class="card" data-classic-card="${UI.esc(c.id)}">
+    <div class="cover"><img loading="lazy" src="${UI.esc(c.cover)}" alt="${UI.esc(UI.title(c))}" onerror="this.style.display='none'">
+    <span class="status">${c.year||''}</span>${UI.availBadge(c)}</div>
+    <div class="card-body"><div class="card-title">${UI.esc(UI.title(c))}</div>
+    <div class="card-sub">🎞️ ${I18N.t('cat_'+(c.classic.category||'classic'))}${c.duration?' · '+c.duration+' '+I18N.t('duration_min'):''}</div>
+    ${pct?`<div class="progress"><i style="width:${pct}%"></i></div><div class="card-sub">${pct}%</div>`:''}
+    <div class="btn-row"><button class="btn primary small" data-play-classic="${UI.esc(c.id)}">▶ ${I18N.t('play_inside')}</button>
+    <a class="btn ghost small" href="#/title/${encodeURIComponent(c.id)}">${I18N.t('details')}</a></div>
+    </div></div>`;
+}
+function bindClassicCards(root,playlist){
+  root.querySelectorAll('[data-play-classic]').forEach(b=>b.onclick=e=>{
+    e.stopPropagation();
+    const c=Classics.byId(b.dataset.playClassic);
+    if(c)Classics.play(c,playlist&&playlist.length?playlist:undefined);});
+}
 function pageClassics(){
-  setView(`<h1 style="font-weight:900">🎞️ ${I18N.t('classics')}</h1>
+  let cat='all',sort='popular',query='',dynamic=[];
+  setView(`<h1 style="font-weight:900">🎞️ ${I18N.t('classics_library')}</h1>
   <div class="panel"><p class="synopsis">${I18N.t('classics_note')}</p>
-  <p class="card-sub">Internet Archive · archive.org</p></div>
-  <div class="grid">${Classics.list.map(c=>`
-    <div class="card" data-classic-card="${UI.esc(c.id)}" role="button" tabindex="0"
-      aria-label="${UI.esc(UI.title(c))}">
-      <div class="cover"><img loading="lazy" src="${UI.esc(c.cover)}" alt="${UI.esc(UI.title(c))}" onerror="this.style.display='none'">
-      <span class="status">${c.year}</span></div>
-      <div class="card-body"><div class="card-title">${UI.esc(UI.title(c))}</div>
-      <div class="card-sub">🎞️ ${I18N.t('classics_badge')}</div>
-      <div class="btn-row"><button class="btn primary small" data-play-classic="${UI.esc(c.id)}">▶ ${I18N.t('watch_now')}</button>
-      <a class="btn ghost small" href="#/title/${encodeURIComponent(c.id)}">${I18N.t('details')}</a></div>
-      </div></div>`).join('')}</div>`);
-  document.querySelectorAll('[data-play-classic]').forEach(b=>b.onclick=e=>{
-    e.stopPropagation();const c=Classics.byId(b.dataset.playClassic);if(c)Classics.play(c);});
+  <p class="card-sub">Internet Archive · archive.org · <strong>${Classics.list.length}</strong> ${I18N.t('verified_catalog')}</p>
+  <div class="btn-row"><a class="btn primary" href="#/watch">▶ ${I18N.t('watch_hub')}</a></div></div>
+  <div class="field"><input class="input" id="cl-q" type="search" placeholder="${I18N.t('classics_search_ph')}" aria-label="${I18N.t('search')}"></div>
+  <div class="tabs" id="cl-cats" style="flex-wrap:wrap">
+    ${['all',...Classics.categories].map(c=>
+      `<button data-cat="${c}" class="${c==='all'?'active':''}">${I18N.t('cat_'+c)}${c!=='all'?' ('+Classics.list.filter(x=>x.classic.category===c).length+')':''}</button>`).join('')}
+  </div>
+  <div class="filters"><div class="field"><label>${I18N.t('sort_by')}</label>
+    <select class="input" id="cl-sort">
+      <option value="popular">${I18N.t('sort_popular')}</option>
+      <option value="year_asc">${I18N.t('sort_year_asc')}</option>
+      <option value="year_desc">${I18N.t('sort_year_desc')}</option>
+      <option value="title">${I18N.t('sort_title')}</option>
+    </select></div></div>
+  <div id="cl-results"></div>
+  <div class="panel" style="margin-top:18px"><h3>🔎 Internet Archive</h3>
+    <p class="synopsis">${I18N.t('classics_dynamic_note')}</p>
+    <div class="btn-row"><button class="btn primary" id="cl-more">${I18N.t('classics_more_archive')}</button></div>
+    <div id="cl-dynamic"></div></div>`);
+  const results=document.getElementById('cl-results');
+  function render(){
+    const items=Classics.searchLocal(query,cat,sort);
+    results.innerHTML=items.length
+      ?`<p class="card-sub">${items.length} ${I18N.t('verified_catalog')}</p>
+        <div class="grid">${items.map(c=>classicCard(c,items)).join('')}</div>`
+      :UI.state('🎞️',I18N.t('no_playable'),'');
+    bindClassicCards(results,items);
+  }
+  document.getElementById('cl-q').addEventListener('input',e=>{query=e.target.value;render();});
+  document.querySelectorAll('#cl-cats button').forEach(b=>b.onclick=()=>{
+    document.querySelectorAll('#cl-cats button').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');cat=b.dataset.cat;render();});
+  document.getElementById('cl-sort').onchange=e=>{sort=e.target.value;render();};
+  document.getElementById('cl-more').onclick=async()=>{
+    const box=document.getElementById('cl-dynamic');
+    box.innerHTML=UI.loading(6);
+    try{
+      dynamic=await Classics.searchArchive(query||(cat!=='all'?cat:'cartoon'));
+      const fresh=dynamic.filter(d=>!Classics.list.some(c=>c.id===d.id));
+      box.innerHTML=fresh.length
+        ?`<h3 style="margin:14px 0 10px">${I18N.t('archive_results')} (${fresh.length})</h3>
+          <div class="grid">${fresh.map(c=>classicCard(c,fresh)).join('')}</div>`
+        :UI.state('🔎',I18N.t('no_playable'),'');
+      bindClassicCards(box,fresh);
+    }catch(e){box.innerHTML=UI.errorState();}
+  };
+  render();
+}
+/* Watch Now hub: everything genuinely playable inside the app. */
+async function pageWatch(){
+  const cw=continueItems('watch').map(p=>p.snapshot);
+  const known=[...Object.values(Store.state.lists).map(e=>e.snapshot),
+    ...Object.values(Store.state.favorites),...Store.state.recentlyViewed];
+  const uniq=[...new Map(known.map(m=>[m.id,m])).values()];
+  const embedTitles=uniq.filter(m=>Providers.availability(m)==='embed');
+  const trailerTitles=uniq.filter(m=>Providers.availability(m)==='trailer');
+  setView(`<h1 style="font-weight:900">${I18N.t('watch_hub_title')}</h1>
+  <div class="panel"><p class="synopsis">${I18N.t('watch_hub_note')}</p>
+  <p class="synopsis">${I18N.t('licensed_note')}</p>
+  <p class="card-sub">🎞️ <strong>${Classics.list.length}</strong> ${I18N.t('verified_catalog')} · Internet Archive</p>
+  <div class="btn-row"><a class="btn primary" href="#/classics">🎞️ ${I18N.t('classics_library')}</a>
+  <a class="btn" href="#/search">🔍 ${I18N.t('playable_only')}</a></div></div>
+  ${cw.length?UI.rail('▶ '+I18N.t('continue_watching'),cw,progressExtra('watch')):''}
+  ${Classics.categories.map(cat=>{
+      const items=Classics.list.filter(c=>c.classic.category===cat);
+      return items.length?`<section class="section"><div class="section-head">
+        <h2>🎞️ ${I18N.t('cat_'+cat)} (${items.length})</h2>
+        <a class="btn ghost small" href="#/classics">${I18N.t('all')}</a></div>
+        <div class="rail">${items.map(c=>classicCard(c,items)).join('')}</div></section>`:'';
+    }).join('')}
+  ${curatedCollectionsHtml()}
+  ${embedTitles.length?UI.rail('▶ '+I18N.t('watchable_titles'),embedTitles):''}
+  ${trailerTitles.length?UI.rail('🎬 '+I18N.t('trailers_official'),trailerTitles):''}
+  <div id="watch-trending">${UI.skeletonRail(I18N.t('trailers_official'))}</div>`);
+  bindClassicCards(view,Classics.list);
+  try{
+    const trending=await API.list({type:'ANIME',sort:['TRENDING_DESC'],perPage:30});
+    const playable=trending.filter(m=>['embed','trailer'].includes(Providers.availability(m)));
+    const box=document.getElementById('watch-trending');
+    if(box)box.innerHTML=playable.length
+      ?UI.rail('🔥🎬 '+I18N.t('trailers_official')+' · '+I18N.t('trending'),playable):'';
+  }catch(e){const box=document.getElementById('watch-trending');if(box)box.innerHTML='';}
 }
 function pageWatchTogether(){
   const wt=Store.state.watchTogether;
@@ -1486,7 +1763,7 @@ function pageAbout(){
   <div class="panel" style="text-align:center">
     <img src="logo.svg" alt="ANIME X" style="width:96px;height:96px">
     <h3>ANIME X | عالم الأنمي</h3>
-    <p class="card-sub">${I18N.t('version')} 4.0.0</p>
+    <p class="card-sub">${I18N.t('version')} 4.1.0</p>
     <p class="synopsis">${I18N.t('attribution')}</p>
     <p class="synopsis">${I18N.t('source_note')}</p>
     <p class="synopsis">${I18N.t('classics_note')}</p>
@@ -1586,6 +1863,7 @@ function route(){
   else if(page==='history')pageHistory();
   else if(page==='collections')pageCollections();
   else if(page==='classics')pageClassics();
+  else if(page==='watch')pageWatch();
   else if(page==='watchtogether')pageWatchTogether();
   else if(page==='help')pageHelp();
   else if(page==='about')pageAbout();

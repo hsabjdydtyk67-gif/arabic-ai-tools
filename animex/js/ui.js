@@ -29,7 +29,7 @@ function card(m,extra){
 function availBadge(m){
   if(!window.Providers||!Providers.availability)return '';
   const a=Providers.availability(m);
-  const map={full:['▶','avail_full','full'],trailer:['🎬','avail_trailer','trailer'],
+  const map={full:['▶','avail_full','full'],embed:['▶','avail_embed','full'],trailer:['🎬','avail_trailer','trailer'],
              metadata:['ℹ️','avail_metadata','meta'],none:['—','avail_none','none']};
   const e=map[a];if(!e)return '';
   return `<span class="avail-badge ${e[2]}" title="${esc(I18N.t(e[1]))}">${e[0]} ${esc(I18N.t(e[1]))}</span>`;

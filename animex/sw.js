@@ -1,7 +1,7 @@
-/* ANIME X service worker v4.0.0 — offline shell + runtime cache.
+/* ANIME X service worker v4.1.0 — offline shell + runtime cache.
    Shell works offline after first visit. AniList data/images are cached
    stale-while-revalidate; fresh data needs internet. */
-const SHELL='animex-shell-v4',RUNTIME='animex-runtime-v4';
+const SHELL='animex-shell-v4.1',RUNTIME='animex-runtime-v4.1';
 const ASSETS=['./','./index.html','./css/styles.css','./js/i18n.js','./js/store.js','./js/api.js','./js/providers.js','./js/classics.js','./js/cloud.js','./js/ui.js','./js/player.js','./js/reader.js','./js/app.js','./config.js','./manifest.webmanifest','./logo.svg'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(SHELL).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(keys=>Promise.all(

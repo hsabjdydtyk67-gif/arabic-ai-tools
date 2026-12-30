@@ -1,4 +1,30 @@
-# ANIME X — Testing report (v4.0.0, 2026-12-30)
+# ANIME X — Testing report (v4.1.0, 2026-12-30)
+
+## v4.1 QA — 28/28 checks passed (Chromium, Playwright)
+
+Catalog verification (live archive.org, 2026-12-30): 47 candidates checked;
+41 shipped after verifying public-domain/CC0 licenseurl + MP4 range 206 +
+thumbnail 200 (4 items whose download/thumb consistently failed and 2 with
+no MP4 metadata were excluded; Gulliver's Travels swapped to a verified
+identifier; Sita Sings the Blues uses the full-feature small.mp4, 206).
+Dynamic search fixture test: a mislabeled 2020 "public domain" item was
+correctly excluded by the pre-1964 rule.
+
+Browser QA (360x740 + 412x915, AniList 403 fixture → Kitsu fixtures,
+archive MP4 served as a real local test file, service workers blocked in
+the test context so route interception applies): home + Watch CTA + bottom
+nav, editor's picks, Watch hub (41 catalog, categories, honest licensing
+note), classics grid = 41, search "popeye" = 8, Superman category = 7,
+dynamic archive verification, player opens and playback time advances,
+continue-watching saved, detail + 5-star user rating saved, local comment
+saved/shown, playable-only search returns classics, discovery wheel result,
+achievements + streak in profile, drawer Watch item, no horizontal
+overflow at 360/412, zero page errors. Screenshots: home/watch/classics/
+player/search/profile/drawer 360x740, watch 412x915.
+
+Limitations: no real-device test; YouTube embeds depend on channel embed
+permission (fallback link provided); AniList still 403s the sandbox IP so
+metadata QA used schema-accurate Kitsu fixtures (Kitsu verified live in v3).
 
 ## v4 QA — 50/50 checks passed (Chromium, Playwright)
 Intercepted schema-accurate fixtures (AniList 403 as sandbox receives,
