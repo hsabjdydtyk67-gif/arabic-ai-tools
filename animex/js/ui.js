@@ -1,0 +1,56 @@
+/* ANIME X UI helpers — cards, rails, states, sheet, toast */
+(function(){
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function title(m){return (m.title&&(m.title.english||m.title.romaji||m.title.native))||'—';}
+function statusLabel(s){
+  const map={RELEASING:{ar:'يُعرض الآن',en:'Releasing',fr:'En cours'},FINISHED:{ar:'مكتمل',en:'Finished',fr:'Terminé'},
+  NOT_YET_RELEASED:{ar:'قادم',en:'Upcoming',fr:'À venir'},CANCELLED:{ar:'ملغي',en:'Cancelled',fr:'Annulé'},HIATUS:{ar:'متوقف',en:'Hiatus',fr:'En pause'}};
+  const e=map[s];return e?(e[I18N.lang]||e.en):(s||'');
+}
+function card(m,extra){
+  const t=title(m);
+  const meta=[m.year||'',(m.genres||[]).slice(0,2).join(' • '),
+    m.type==='MANGA'?(m.chapters?m.chapters+' '+I18N.t('chapters'):''):(m.episodes?m.episodes+' '+I18N.t('episodes'):'')]
+    .filter(Boolean).join(' · ');
+  return `<a class="card" href="#/title/${encodeURIComponent(m.id)}" aria-label="${esc(t)}">
+    <div class="cover">${m.cover?`<img loading="lazy" src="${esc(m.cover)}" alt="${esc(t)}" onerror="this.style.display='none'">`:''}
+    ${m.score?`<span class="score">★ ${(m.score/10).toFixed(1)}</span>`:''}
+    ${m.status?`<span class="status">${esc(statusLabel(m.status))}</span>`:''}</div>
+    <div class="card-body"><div class="card-title">${esc(t)}</div>
+    <div class="card-sub">${esc(meta)}</div>${extra||''}</div></a>`;
+}
+function rail(titleText,items,extraFn){
+  if(!items||!items.length)return '';
+  return `<section class="section"><div class="section-head"><h2>${esc(titleText)}</h2></div>
+  <div class="rail">${items.map(m=>card(m,extraFn?extraFn(m):'')).join('')}</div></section>`;
+}
+function grid(items){return `<div class="grid">${items.map(m=>card(m)).join('')}</div>`;}
+function loading(n){return `<div class="grid">${'<div class="skeleton"></div>'.repeat(n||8)}</div>`;}
+function state(icon,head,body,btn){
+  return `<div class="state"><div class="big">${icon}</div><h3>${esc(head)}</h3><p>${esc(body||'')}</p>${btn||''}</div>`;
+}
+function errorState(){return state('📡',I18N.t('error'),I18N.t('api_error'),
+  `<button class="btn primary" onclick="location.reload()">${I18N.t('retry')}</button>`);}
+let toastTimer;
+function toast(msg){
+  const el=document.getElementById('toast');el.textContent=msg;el.classList.add('show');
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2600);
+}
+function sheet(html){
+  const root=document.getElementById('sheet-root');
+  root.innerHTML=`<div class="sheet-back" role="dialog" aria-modal="true"><div class="sheet">
+    <button class="icon-btn close-x" aria-label="${I18N.t('close')}" data-close>✕</button>${html}</div></div>`;
+  root.querySelector('[data-close]').onclick=closeSheet;
+  root.querySelector('.sheet-back').addEventListener('click',e=>{if(e.target.classList.contains('sheet-back'))closeSheet();});
+  const f=root.querySelector('input,select,textarea,button:not([data-close])');if(f)f.focus();
+}
+function closeSheet(){document.getElementById('sheet-root').innerHTML='';}
+function share(m){
+  const url=location.origin+location.pathname+'#/title/'+encodeURIComponent(m.id);
+  const text=title(m)+' — ANIME X';
+  if(navigator.share)navigator.share({title:text,text,url}).catch(()=>{});
+  else if(navigator.clipboard)navigator.clipboard.writeText(url).then(()=>toast('🔗 '+url));
+  else toast(url);
+}
+window.UI={esc,title,statusLabel,card,rail,grid,loading,state,errorState,toast,sheet,closeSheet,share};
+})();
