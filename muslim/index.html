@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#064E3B">
+<meta name="description" content="MUSLIM — Everything a Muslim needs, in one beautiful place.">
+<title>MUSLIM | مُسْلِم</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="logo.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&family=Tajawal:wght@400;500;700;800&family=Noto+Naskh+Arabic:wght@400;600;700&family=Amiri+Quran&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="splash" aria-hidden="true">
+  <div class="splash-glow"></div>
+  <img src="logo.svg" alt="" class="splash-logo">
+  <div class="splash-name">مُسْلِم</div>
+  <div class="splash-tag">Everything a Muslim needs, in one beautiful place.</div>
+</div>
+
+<div id="onboarding" class="hidden">
+  <div class="ob-card">
+    <img src="logo.svg" alt="MUSLIM" class="ob-logo">
+    <div id="obSlides"></div>
+    <div class="ob-dots" id="obDots"></div>
+    <label class="fld"><span data-i18n="language">اللغة</span>
+      <select id="obLang"><option value="ar">العربية</option><option value="en">English</option><option value="fr">Français</option></select>
+    </label>
+    <div class="row">
+      <button class="btn ghost" id="obSkip" data-i18n="skip">تخطي</button>
+      <button class="btn primary" id="obNext" data-i18n="next">التالي</button>
+    </div>
+  </div>
+</div>
+
+<header class="topbar">
+  <div class="brand"><img src="logo.svg" alt=""><div><strong>MUSLIM</strong><span>مُسْلِم</span></div></div>
+  <div class="top-actions">
+    <span id="offlineBadge" class="badge hidden">غير متصل</span>
+    <button class="icon-btn" id="themeBtn" title="Theme">🌙</button>
+    <select id="langSelect" class="mini-select" aria-label="Language">
+      <option value="ar">العربية</option><option value="en">English</option><option value="fr">Français</option>
+    </select>
+    <button class="icon-btn" id="installBtn" title="Install">⬇</button>
+  </div>
+</header>
+
+<main id="app">
+  <!-- HOME -->
+  <section class="page active" id="page-home">
+    <div class="hero card">
+      <p id="greeting" class="greeting"></p>
+      <h1 id="hijriDate"></h1>
+      <p id="gregDate" class="muted"></p>
+      <div class="next-prayer">
+        <span data-i18n="nextPrayer">الصلاة القادمة</span>
+        <strong id="nextPrayerName">—</strong>
+        <span id="nextPrayerTime"></span>
+        <div id="countdown" class="countdown">--:--:--</div>
+      </div>
+      <div id="prayerGrid" class="prayer-grid"></div>
+    </div>
+    <div class="grid2">
+      <article class="card"><h3 data-i18n="dailyVerse">آية اليوم</h3><p id="dailyVerse" class="quran-text small"></p><p id="dailyVerseRef" class="muted"></p></article>
+      <article class="card"><h3 data-i18n="dailyDhikr">ذكر اليوم</h3><p id="dailyDhikr" class="big-ar"></p><p id="dailyDua" class="muted"></p></article>
+    </div>
+    <article class="card">
+      <h3 data-i18n="continueReading">متابعة القراءة</h3>
+      <p id="continueText" class="muted"></p>
+      <div class="progress"><div id="quranProgress"></div></div>
+      <button class="btn primary" id="continueBtn" data-i18n="continue">متابعة</button>
+    </article>
+    <h2 class="section-title" data-i18n="quickAccess">وصول سريع</h2>
+    <div class="quick-grid" id="quickGrid"></div>
+    <article class="card">
+      <h3 data-i18n="dailyChecklist">قائمة عبادة اليوم</h3>
+      <div id="checklist"></div>
+    </article>
+  </section>
+
+  <!-- QURAN -->
+  <section class="page" id="page-quran">
+    <h2 class="section-title" data-i18n="quran">القرآن الكريم</h2>
+    <div class="row wrap">
+      <input id="surahSearch" class="grow" placeholder="ابحث عن سورة...">
+      <select id="juzFilter"><option value="">كل الأجزاء</option></select>
+    </div>
+    <div id="surahList" class="list"></div>
+    <div id="reader" class="hidden">
+      <div class="row wrap">
+        <button class="btn ghost" id="backToSurahs">← <span data-i18n="surahs">السور</span></button>
+        <h3 id="readerTitle" class="grow"></h3>
+      </div>
+      <div class="row wrap">
+        <label class="fld inline"><span data-i18n="fontSize">حجم الخط</span><input type="range" id="fontRange" min="20" max="44" value="30"></label>
+        <label class="fld inline"><span data-i18n="translation">الترجمة</span>
+          <select id="translationSel"><option value="">بدون</option><option value="en.asad">English (Asad)</option><option value="fr.hamidullah">Français (Hamidullah)</option></select>
+        </label>
+        <button class="btn ghost" id="readerThemeBtn">وضع القراءة</button>
+      </div>
+      <div id="ayahs" class="reader"></div>
+    </div>
+  </section>
+
+  <!-- AUDIO -->
+  <section class="page" id="page-audio">
+    <h2 class="section-title" data-i18n="audio">المكتبة الصوتية</h2>
+    <div class="card">
+      <label class="fld"><span data-i18n="reciter">القارئ</span><select id="reciterSel"></select></label>
+      <label class="fld"><span data-i18n="surah">السورة</span><select id="audioSurahSel"></select></label>
+      <div class="wave" id="wave"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+      <audio id="player" controls preload="none"></audio>
+      <div class="row wrap">
+        <button class="btn ghost" id="prevSurahBtn">⏮</button>
+        <button class="btn primary" id="playBtn">▶</button>
+        <button class="btn ghost" id="nextSurahBtn">⏭</button>
+        <label class="fld inline"><span data-i18n="speed">السرعة</span>
+          <select id="speedSel"><option>0.75</option><option selected>1</option><option>1.25</option><option>1.5</option></select></label>
+        <label class="check"><input type="checkbox" id="repeatChk"> <span data-i18n="repeat">تكرار</span></label>
+        <a class="btn ghost" id="downloadAudio" target="_blank" rel="noopener">⬇ MP3</a>
+      </div>
+      <p id="audioStatus" class="muted"></p>
+      <h3 data-i18n="history">سجل الاستماع</h3><div id="audioHistory" class="list"></div>
+    </div>
+  </section>
+
+  <!-- ADHKAR -->
+  <section class="page" id="page-adhkar">
+    <h2 class="section-title" data-i18n="adhkar">الأذكار والأدعية</h2>
+    <div id="adhkarCats" class="chips"></div>
+    <div id="adhkarList" class="list"></div>
+  </section>
+
+  <!-- PRAYER -->
+  <section class="page" id="page-prayer">
+    <h2 class="section-title" data-i18n="prayer">الصلاة والعبادة</h2>
+    <div class="card">
+      <div class="row wrap">
+        <input id="cityInput" class="grow" placeholder="المدينة / City">
+        <input id="countryInput" class="grow" placeholder="الدولة / Country">
+        <select id="methodSel">
+          <option value="3">رابطة العالم الإسلامي</option><option value="2">أمريكا الشمالية ISNA</option>
+          <option value="4">أم القرى مكة</option><option value="5">مصر</option><option value="1">كراتشي</option>
+          <option value="7">طهران</option><option value="8">الخليج</option><option value="9">الكويت</option>
+          <option value="10">قطر</option><option value="11">سنغافورة</option><option value="12">فرنسا</option>
+          <option value="13">تركيا</option><option value="14">روسيا</option><option value="15">لجنة رؤية الهلال</option>
+        </select>
+      </div>
+      <div class="row wrap">
+        <button class="btn primary" id="loadPrayerBtn" data-i18n="loadTimes">جلب المواقيت</button>
+        <button class="btn ghost" id="geoBtn">📍 <span data-i18n="myLocation">موقعي</span></button>
+      </div>
+      <div id="prayerList" class="list"></div>
+      <p id="prayerStatus" class="muted"></p>
+    </div>
+    <div class="card center">
+      <h3 data-i18n="qibla">اتجاه القبلة</h3>
+      <div class="compass"><div id="qiblaNeedle">➤</div><span>الكعبة 🕋</span></div>
+      <p id="qiblaText" class="muted"></p>
+      <button class="btn ghost" id="compassBtn">تفعيل البوصلة</button>
+    </div>
+    <div class="card"><h3 data-i18n="hijriCalendar">التقويم الهجري</h3><div id="hijriCal" class="cal"></div></div>
+    <div id="guidesList" class="list"></div>
+  </section>
+
+  <!-- LEARN -->
+  <section class="page" id="page-learn">
+    <h2 class="section-title" data-i18n="learn">تعلّم الإسلام</h2>
+    <div id="learnPaths" class="list"></div>
+    <h2 class="section-title" data-i18n="library">المكتبة الإسلامية</h2>
+    <div id="libraryCats" class="chips"></div>
+    <div id="libraryList" class="list"></div>
+    <h2 class="section-title" data-i18n="halalHaram">الحلال والحرام — تعليم</h2>
+    <p class="note">محتوى تعليمي عام مع مراجع معروفة، وليس فتوى. قد تختلف بعض المسائل بين المذاهب الفقهية، فراجع أهل العلم الموثوقين في بلدك للفتوى الخاصة.</p>
+    <div id="fiqhList" class="list"></div>
+  </section>
+
+  <!-- QUIZ -->
+  <section class="page" id="page-quiz">
+    <h2 class="section-title" data-i18n="quiz">اختبارات إسلامية</h2>
+    <div class="card">
+      <div class="row wrap">
+        <select id="quizCat" class="grow"></select>
+        <select id="quizDiff"><option value="all">كل المستويات</option><option value="easy">سهل</option><option value="medium">متوسط</option><option value="hard">صعب</option></select>
+        <button class="btn primary" id="startQuizBtn" data-i18n="start">ابدأ</button>
+      </div>
+      <div id="quizBox"></div>
+      <h3 data-i18n="scores">نتائجك</h3><div id="quizScores" class="list"></div>
+    </div>
+  </section>
+
+  <!-- SEARCH -->
+  <section class="page" id="page-search">
+    <h2 class="section-title" data-i18n="search">بحث شامل</h2>
+    <div class="row wrap">
+      <input id="globalSearch" class="grow" placeholder="ابحث في السور والأذكار والمقالات والدروس...">
+      <select id="searchFilter"><option value="all">الكل</option><option value="surah">سور</option><option value="adhkar">أذكار</option><option value="article">مقالات</option><option value="lesson">دروس</option></select>
+    </div>
+    <div id="searchResults" class="list"></div>
+  </section>
+
+  <!-- PROFILE -->
+  <section class="page" id="page-profile">
+    <h2 class="section-title" data-i18n="profile">حسابي</h2>
+    <div class="card" id="authCard"></div>
+    <div class="card">
+      <h3 data-i18n="myData">بياناتي</h3>
+      <div id="myData"></div>
+    </div>
+    <div class="card">
+      <h3 data-i18n="notifications">الإشعارات</h3>
+      <div id="notifSettings"></div>
+      <button class="btn ghost" id="notifPermBtn">طلب إذن الإشعارات</button>
+      <p class="muted">في نسخة الويب تعمل التذكيرات أثناء فتح التطبيق. الإشعارات في الخلفية تحتاج تطبيقاً مثبتاً أو خادم دفع.</p>
+    </div>
+    <div class="card hidden" id="adminCard">
+      <h3>لوحة الإدارة (محلية)</h3>
+      <p class="muted">إضافة محتوى محلي يظهر في المكتبة والبحث على هذا الجهاز. الإدارة السحابية تتفعل بعد ربط Supabase.</p>
+      <input id="adminTitle" placeholder="العنوان">
+      <textarea id="adminBody" rows="3" placeholder="النص"></textarea>
+      <input id="adminSource" placeholder="المصدر">
+      <button class="btn primary" id="adminAddBtn">إضافة مقال</button>
+      <div id="adminList" class="list"></div>
+    </div>
+  </section>
+</main>
+
+<nav class="bottom-nav" id="bottomNav"></nav>
+<div id="toast" class="toast" role="status"></div>
+<script src="config.js" onerror="void 0"></script>
+<script src="app.js"></script>
+</body>
+</html>

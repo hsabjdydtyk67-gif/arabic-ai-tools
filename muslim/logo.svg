@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#064E3B"/><stop offset="1" stop-color="#022C22"/></linearGradient>
+<linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F3D27A"/><stop offset="1" stop-color="#D4AF37"/></linearGradient></defs>
+<rect width="512" height="512" rx="112" fill="url(#g)"/>
+<g fill="none" stroke="#D4AF37" stroke-opacity=".28" stroke-width="3">
+<circle cx="256" cy="256" r="218"/><circle cx="256" cy="256" r="188"/>
+<path d="M256 38 L474 256 L256 474 L38 256 Z"/><path d="M102 102 L410 102 L410 410 L102 410 Z"/>
+</g>
+<path d="M330 96a150 150 0 1 0 86 198A122 122 0 0 1 330 96z" fill="url(#gold)"/>
+<path d="M382 118l10 26 26 10-26 10-10 26-10-26-26-10 26-10z" fill="#F8F7F2"/>
+<g stroke="#022C22" stroke-width="7" stroke-linejoin="round">
+<path d="M256 356c-34-24-82-30-126-18V252c44-12 92-6 126 18 34-24 82-30 126-18v86c-44-12-92-6-126 18z" fill="#F8F7F2"/>
+<path d="M256 270v86" fill="none" stroke="#D4AF37"/>
+<path d="M156 278c26-6 52-2 74 10M282 288c22-12 48-16 74-10M156 306c26-6 52-2 74 10M282 316c22-12 48-16 74-10" fill="none" stroke="#064E3B" stroke-width="6" stroke-linecap="round"/>
+</g>
+<text x="256" y="452" text-anchor="middle" font-family="Cairo,Tajawal,sans-serif" font-size="44" font-weight="800" fill="#F8F7F2">مُسْلِم</text>
+</svg>
