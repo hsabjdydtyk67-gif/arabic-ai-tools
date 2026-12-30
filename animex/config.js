@@ -1,9 +1,20 @@
-/* ANIME X owner configuration template.
-   Copy to config.js and fill in OWNER credentials to enable cloud features
-   and authorized streaming providers.
+/* ANIME X configuration — everything that CAN work without an account
+   is pre-configured below and works automatically for guests.
+   Only two things need the owner's own credentials (see the simple
+   step-by-step guides in SUPABASE-SETUP.md and README.md):
+     1. Supabase (Google/email cloud accounts + sync + watch-together)
+     2. A licensed streaming provider (real anime episodes in-app)
    NEVER put a Supabase service-role key or any server secret here —
    public anon/client keys only. */
 window.ANIMEX_CONFIG = {
+  /* ---- Free metadata APIs (no key, already working) ---- */
+  ANILIST_URL: "https://graphql.anilist.co",   // primary metadata
+  KITSU_URL: "https://kitsu.io/api/edge",      // verified fallback
+  JIKAN_URL: "https://api.jikan.moe/v4",       // last fallback
+  ARCHIVE_URL: "https://archive.org",          // public-domain classics
+  TRAILER_EMBED_HOST: "https://www.youtube-nocookie.com", // official trailers
+
+  /* ---- Owner credentials (fill after SUPABASE-SETUP.md) ---- */
   SUPABASE_URL: "",        // e.g. https://YOURPROJECT.supabase.co
   SUPABASE_ANON_KEY: "",   // public anon key (RLS protects data)
 
@@ -11,7 +22,8 @@ window.ANIMEX_CONFIG = {
      Add an entry ONLY for a service you hold a licensing agreement /
      API key for that permits in-app playback. ANIME X never scrapes
      unauthorized sources and never fakes episode URLs: with no provider
-     configured, "Watch" shows legal external provider links instead.
+     configured, "Watch" shows legal external provider links, the
+     official trailer, and the free public-domain classics instead.
      type 'api'  : ANIME X GETs baseUrl+resolvePath (see js/providers.js
                    for the expected JSON response) with X-Api-Key header.
      type 'sdk'  : owner's official SDK integration goes in js/providers.js.

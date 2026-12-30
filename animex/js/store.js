@@ -16,9 +16,11 @@ const defaults={
     /* v2 streaming settings */
     quality:'auto',audioLang:'ja',autoSkipIntro:false,rememberPos:true,defaultSpeed:1,
     theme:'dark',accent:'purple',density:'comfortable',dataSaver:false,
-    brightness:100,volume:100,notifEpisodes:true,notifNews:false,textSize:100,readerDir:'rtl',readerBrightness:100},
+    brightness:100,volume:100,notifEpisodes:true,notifNews:false,textSize:100,readerDir:'rtl',readerBrightness:100,
+    /* v3 */ parental:'off',notifSeasons:true,notifChapters:true},
   admin:{featuredIds:[],announcement:'',hiddenGenres:[],providers:[]},
   searchHistory:[],guest:false,cloudSession:null,
+  favCharacters:{},recentlyViewed:[],feedback:[],watchTogether:null,
   errors:[]
 };
 let state;
@@ -28,6 +30,9 @@ state.settings=Object.assign({},defaults.settings,state.settings||{});
 state.admin=Object.assign({},defaults.admin,state.admin||{});
 if(!Array.isArray(state.searchHistory))state.searchHistory=[];
 if(state.guest===undefined)state.guest=false;
+if(!state.favCharacters)state.favCharacters={};
+if(!Array.isArray(state.recentlyViewed))state.recentlyViewed=[];
+if(!Array.isArray(state.feedback))state.feedback=[];
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}}
 async function hash(pw){
   if(crypto&&crypto.subtle){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('animex:'+pw));
@@ -82,11 +87,25 @@ window.Store={
     state.readProgress[media.id]={chapter,page,snapshot:snap(media),updatedAt:Date.now()};
     pushHist('read',media);save();
   },
+  toggleFavCharacter(c){
+    if(state.favCharacters[c.id])delete state.favCharacters[c.id];
+    else state.favCharacters[c.id]={id:c.id,name:c.name,image:c.image||'',role:c.role||'',at:Date.now()};
+    save();return !!state.favCharacters[c.id];
+  },
+  pushViewed(media){
+    const s=snap(media);
+    state.recentlyViewed=[s,...state.recentlyViewed.filter(x=>x.id!==s.id)].slice(0,24);
+    save();
+  },
+  addFeedback(entry){
+    state.feedback.unshift(Object.assign({at:Date.now()},entry));
+    state.feedback=state.feedback.slice(0,100);save();
+  },
   addSearch(q){q=(q||'').trim();if(!q)return;
     state.searchHistory=[q,...state.searchHistory.filter(x=>x!==q)].slice(0,12);save();},
   logError(msg){state.errors.unshift({msg:String(msg).slice(0,300),at:Date.now()});state.errors=state.errors.slice(0,50);save();}
 };
-function snap(m){return{id:m.id,type:m.type,title:m.title,cover:m.cover,coverMedium:m.coverMedium||'',banner:m.banner,score:m.score,year:m.year,genres:m.genres,status:m.status,episodes:m.episodes,chapters:m.chapters,format:m.format,country:m.country};}
+function snap(m){return{id:m.id,type:m.type,title:m.title,cover:m.cover,coverMedium:m.coverMedium||'',banner:m.banner,score:m.score,year:m.year,genres:m.genres,status:m.status,episodes:m.episodes,chapters:m.chapters,format:m.format,country:m.country,ageRating:m.ageRating||null,classic:m.classic||null};}
 function pushHist(kind,m){
   state.history=state.history.filter(h=>!(h.kind===kind&&h.id===m.id));
   state.history.unshift({kind,id:m.id,title:(m.title&&(m.title.english||m.title.romaji))||'',at:Date.now()});

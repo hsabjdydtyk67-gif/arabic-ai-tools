@@ -172,11 +172,13 @@ function openPlayer(m,episode,source,opts){
   const togglePlay=()=>{if(v.paused)v.play().catch(()=>{});else v.pause();showUI();};
   async function goEpisode(n){
     save();
-    let src=null;
-    if(opts.resolveEpisode){try{src=await opts.resolveEpisode(n);}catch(e){}}
+    let src=null,nextMedia=m;
+    if(opts.resolveMedia){try{const r=await opts.resolveMedia(n);
+      if(r){nextMedia=r.media||m;src=r.source;}}catch(e){}}
+    if(!src&&opts.resolveEpisode){try{src=await opts.resolveEpisode(n);}catch(e){}}
     if(!src&&source.test)src=Providers.testSource();
     if(!src){UI.toast('⚖️ '+I18N.t('provider_dependent'));return;}
-    openPlayer(m,n,src,opts);
+    openPlayer(nextMedia,n,src,opts);
   }
   /* wiring */
   $('ax-play').onclick=togglePlay;

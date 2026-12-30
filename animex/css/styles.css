@@ -303,3 +303,13 @@ body[data-density="compact"] .card-body{padding:8px 9px 10px}
   .brand img{width:34px;height:34px}
   .top-actions{gap:6px}
 }
+
+/* v3: trailer embed + character cards */
+.trailer-wrap{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000;margin:10px 0}
+.trailer-wrap iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.char-card{flex:0 0 128px;background:var(--surface,#1a1030);border:1px solid rgba(168,85,247,.25);
+  border-radius:16px;padding:10px;text-align:center}
+.char-card img{width:84px;height:84px;object-fit:cover;border-radius:50%;margin:0 auto 8px;display:block}
+.char-ph{width:84px;height:84px;border-radius:50%;margin:0 auto 8px;display:flex;align-items:center;
+  justify-content:center;font-size:36px;background:rgba(168,85,247,.18)}
+.char-card .btn{margin-top:8px;width:100%}
