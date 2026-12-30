@@ -15,6 +15,7 @@
   <div class="container topbar-inner">
     <a class="logo" href="#">🤖 أدوات <span>AI</span> العربية</a>
     <nav>
+      <a href="#chat">المحادثة الذكية</a>
       <a href="#tools">الأدوات</a>
       <a href="#how">كيف تعمل؟</a>
       <a href="#ai-tools">أدوات ننصح بها</a>
@@ -45,6 +46,45 @@
     <span>مساحة إعلانية — استبدل هذا الصندوق بكود إعلانك لاحقاً (AdSense)</span>
   </div>
 </div>
+
+<section id="chat" class="container">
+  <h2 class="section-title">💬 المحادثة الذكية</h2>
+  <p class="section-sub">محادثة مثل ChatGPT: نماذج متعددة، تبديل تلقائي للنموذج حسب سؤالك، حفظ للمحادثات في متصفحك، وإنشاء نماذج خاصة بك. بدون مفتاح API يعمل النموذج المحلي في المتصفح، ومع مفتاحك الخاص يتصل بخدمة خارجية.</p>
+  <div class="chat-layout">
+    <aside class="chat-side card">
+      <button class="btn primary block" onclick="newChat()">＋ محادثة جديدة</button>
+      <h3>المحادثات المحفوظة</h3>
+      <div id="chatList"></div>
+      <h3>⭐ إنشاء نموذج خاص</h3>
+      <label>اسم النموذج</label>
+      <input type="text" id="customModelName" placeholder="مثال: صديقي الحكيم">
+      <label>شخصية النموذج</label>
+      <input type="text" id="customModelPersona" placeholder="مثال: يجيب بحكمة وقصص قصيرة">
+      <label>أيقونة</label>
+      <input type="text" id="customModelIcon" placeholder="⭐" maxlength="2">
+      <button class="btn primary block" onclick="createCustomModel()">أنشئ النموذج</button>
+      <div id="customModelList"></div>
+      <h3>🔗 ربط خدمة خارجية (اختياري)</h3>
+      <p class="hint">مفتاحك يبقى في متصفحك فقط ولا يُرسل إلا إلى الخدمة التي تختارها. لا تشارك مفتاحك مع أحد.</p>
+      <label>مفتاح API</label>
+      <input type="password" id="apiKey" placeholder="sk-..." autocomplete="off">
+      <label>رابط الخدمة</label>
+      <input type="text" id="apiUrl" value="https://api.openai.com/v1/chat/completions">
+      <label>اسم النموذج الخارجي</label>
+      <input type="text" id="apiModel" value="gpt-4o-mini">
+      <button class="btn ghost block" onclick="saveApiSettings()">احفظ إعدادات الاتصال</button>
+    </aside>
+    <div class="chat-main card">
+      <label>اختر النموذج</label>
+      <select id="modelSelect"></select>
+      <p class="hint" id="autoModelBadge"></p>
+      <div id="chatMessages" class="chat-messages"></div>
+      <label>رسالتك</label>
+      <textarea id="chatInput" rows="3" placeholder="اكتب سؤالك هنا... مثال: اكتب سكريبت عن الصبر عند الغضب"></textarea>
+      <button class="btn primary block" onclick="sendChat()">إرسال ➤</button>
+    </div>
+  </div>
+</section>
 
 <section id="tools" class="container">
   <h2 class="section-title">🧰 الأدوات المجانية</h2>
@@ -198,5 +238,6 @@
 
 <div id="toast" class="toast" role="status"></div>
 <script src="app.js"></script>
+<script src="chat.js"></script>
 </body>
 </html>
