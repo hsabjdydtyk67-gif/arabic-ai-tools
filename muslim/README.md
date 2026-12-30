@@ -1,4 +1,6 @@
-# MUSLIM | مُسْلِم
+# MUSLIM | مُسْلِم — v2.0.0
+
+**Live:** https://hsabjdydtyk67-gif.github.io/arabic-ai-tools/muslim/
 
 **Everything a Muslim needs, in one beautiful place.**
 
@@ -17,14 +19,15 @@ Any static host works (GitHub Pages, Netlify, Cloudflare Pages). For install on 
 ## Project structure
 
 ```
-index.html            App shell: splash, onboarding, 9 pages, bottom nav
+index.html            App shell: splash, onboarding, 9 pages, 5-tab bottom nav + More sheet
 styles.css            Emerald/gold design system, dark mode, animations
 app.js                All logic + local content (adhkar, articles, lessons, quizzes)
 manifest.webmanifest  PWA manifest (installable)
 sw.js                 Service worker: app shell + runtime cache (Quran/prayer/audio)
 logo.svg              Original logo (crescent, open Quran, geometric pattern)
 icons/                Generated 192/512/maskable PNG icons
-config.example.js     Copy to config.js to enable Supabase cloud sync
+config.js             Cloud config (empty by default; fill to enable Supabase sync)
+config.example.js     Template for config.js
 supabase/schema.sql   Database schema + Row Level Security + signup trigger
 TESTING.md            Test results and honest limitations
 ```
@@ -43,7 +46,7 @@ The app works fully in guest/local mode. To enable real cloud auth + cross-devic
 1. Create a free project at https://supabase.com
 2. SQL Editor → run `supabase/schema.sql`
 3. Authentication → enable Email provider (and email confirmation if desired)
-4. Copy `config.example.js` to `config.js` and fill:
+4. Edit `config.js` (template: `config.example.js`) and fill:
    - `SUPABASE_URL` — Settings → API → Project URL
    - `SUPABASE_ANON_KEY` — Settings → API → `anon` public key
 5. Never put the `service_role` key in frontend code.
@@ -59,3 +62,26 @@ No Android SDK/Gradle was present in the build environment, so no APK was built 
 - Background audio and push notifications depend on the browser/OS; in-app reminders run while the app is open. True push needs a push server + VAPID keys.
 - Qibla compass needs a device with orientation sensors and user permission; otherwise the computed bearing from your coordinates is shown.
 - Offline: app shell always; Quran/prayer/audio responses are runtime-cached after first load.
+
+## Publishing (GitHub Pages)
+
+The published copy lives in the `muslim/` folder of the `hsabjdydtyk67-gif/arabic-ai-tools`
+repository and is served at https://hsabjdydtyk67-gif.github.io/arabic-ai-tools/muslim/ .
+Note: the publishing tool used for this repo accepts UTF-8 text files only, so the published
+copy uses `logo.svg` as its app icon instead of the PNG icons in `icons/` (the PNGs remain in
+this source folder and are used when hosting the folder directly). The service-worker cache
+version is bumped on each release so installed users receive updates automatically.
+
+## First-run experience
+
+Splash → 5-screen onboarding (language selectable) → home with live next-prayer countdown.
+Prayer times default to Algiers, Algeria and can be changed from the hero card
+("تغيير المدينة") or by geolocation. Content that needs internet on first load
+(Quran text, recitation audio, prayer-time refresh) is badged 🌐 in the UI; after first
+load it is cached for offline use. Adhkar, library, lessons and quizzes work fully offline.
+
+## Language note
+
+Arabic is the primary, fully-polished RTL interface. English/French translate the main
+navigation and headings and flip the layout to LTR; religious content (adhkar, articles,
+lessons) remains in Arabic, as is standard for such content.

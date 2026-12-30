@@ -4,12 +4,21 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#064E3B">
-<meta name="description" content="MUSLIM — Everything a Muslim needs, in one beautiful place.">
+<meta name="description" content="MUSLIM | مُسْلِم — القرآن الكريم، مواقيت الصلاة، الأذكار والأدعية، وتعلّم الإسلام. Everything a Muslim needs, in one beautiful place.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="مُسْلِم">
+<meta property="og:title" content="MUSLIM | مُسْلِم">
+<meta property="og:description" content="Everything a Muslim needs, in one beautiful place.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="logo.svg">
 <title>MUSLIM | مُسْلِم</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="logo.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&family=Tajawal:wght@400;500;700;800&family=Noto+Naskh+Arabic:wght@400;600;700&family=Amiri+Quran&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 </head>
@@ -40,11 +49,11 @@
   <div class="brand"><img src="logo.svg" alt=""><div><strong>MUSLIM</strong><span>مُسْلِم</span></div></div>
   <div class="top-actions">
     <span id="offlineBadge" class="badge hidden">غير متصل</span>
-    <button class="icon-btn" id="themeBtn" title="Theme">🌙</button>
+    <button class="icon-btn" id="themeBtn" title="الوضع الليلي / النهاري" aria-label="الوضع الليلي / النهاري">🌙</button>
     <select id="langSelect" class="mini-select" aria-label="Language">
       <option value="ar">العربية</option><option value="en">English</option><option value="fr">Français</option>
     </select>
-    <button class="icon-btn" id="installBtn" title="Install">⬇</button>
+    <button class="icon-btn" id="installBtn" title="تثبيت التطبيق" aria-label="تثبيت التطبيق">⬇</button>
   </div>
 </header>
 
@@ -55,11 +64,12 @@
       <p id="greeting" class="greeting"></p>
       <h1 id="hijriDate"></h1>
       <p id="gregDate" class="muted"></p>
+      <div class="hero-place"><span id="prayerPlaceLabel">📍 الجزائر</span><button class="mini-btn light" id="changeCityBtn" data-i18n="changeCity">تغيير المدينة</button></div>
       <div class="next-prayer">
         <span data-i18n="nextPrayer">الصلاة القادمة</span>
         <strong id="nextPrayerName">—</strong>
         <span id="nextPrayerTime"></span>
-        <div id="countdown" class="countdown">--:--:--</div>
+        <div class="countdown-label" data-i18n="remaining">المتبقي</div><div id="countdown" class="countdown">--:--:--</div>
       </div>
       <div id="prayerGrid" class="prayer-grid"></div>
     </div>
@@ -77,15 +87,16 @@
     <div class="quick-grid" id="quickGrid"></div>
     <article class="card">
       <h3 data-i18n="dailyChecklist">قائمة عبادة اليوم</h3>
+      <div class="progress"><div id="checklistProgress"></div></div><p class="muted" id="checklistText"></p>
       <div id="checklist"></div>
     </article>
   </section>
 
   <!-- QURAN -->
   <section class="page" id="page-quran">
-    <h2 class="section-title" data-i18n="quran">القرآن الكريم</h2>
-    <div class="row wrap">
-      <input id="surahSearch" class="grow" placeholder="ابحث عن سورة...">
+    <h2 class="section-title"><span data-i18n="quran">القرآن الكريم</span> <span class="net-badge" title="نص السورة يُحمّل من مصدر موثق عند أول فتح، ثم يبقى متاحاً دون اتصال">🌐 يحتاج إنترنت أول مرة</span></h2>
+    <div class="row wrap" id="surahTools">
+      <input id="surahSearch" type="search" class="grow" placeholder="ابحث عن سورة...">
       <select id="juzFilter"><option value="">كل الأجزاء</option></select>
     </div>
     <div id="surahList" class="list"></div>
@@ -107,16 +118,16 @@
 
   <!-- AUDIO -->
   <section class="page" id="page-audio">
-    <h2 class="section-title" data-i18n="audio">المكتبة الصوتية</h2>
+    <h2 class="section-title"><span data-i18n="audio">المكتبة الصوتية</span> <span class="net-badge">🌐 التلاوة تحتاج إنترنت</span></h2>
     <div class="card">
       <label class="fld"><span data-i18n="reciter">القارئ</span><select id="reciterSel"></select></label>
       <label class="fld"><span data-i18n="surah">السورة</span><select id="audioSurahSel"></select></label>
       <div class="wave" id="wave"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
       <audio id="player" controls preload="none"></audio>
       <div class="row wrap">
-        <button class="btn ghost" id="prevSurahBtn">⏮</button>
-        <button class="btn primary" id="playBtn">▶</button>
-        <button class="btn ghost" id="nextSurahBtn">⏭</button>
+        <button class="btn ghost" id="prevSurahBtn" aria-label="السورة السابقة">⏮</button>
+        <button class="btn primary play-btn" id="playBtn" aria-label="تشغيل / إيقاف">▶</button>
+        <button class="btn ghost" id="nextSurahBtn" aria-label="السورة التالية">⏭</button>
         <label class="fld inline"><span data-i18n="speed">السرعة</span>
           <select id="speedSel"><option>0.75</option><option selected>1</option><option>1.25</option><option>1.5</option></select></label>
         <label class="check"><input type="checkbox" id="repeatChk"> <span data-i18n="repeat">تكرار</span></label>
@@ -136,7 +147,7 @@
 
   <!-- PRAYER -->
   <section class="page" id="page-prayer">
-    <h2 class="section-title" data-i18n="prayer">الصلاة والعبادة</h2>
+    <h2 class="section-title"><span data-i18n="prayer">الصلاة والعبادة</span> <span class="net-badge">🌐 المواقيت تُحدّث بالإنترنت</span></h2>
     <div class="card">
       <div class="row wrap">
         <input id="cityInput" class="grow" placeholder="المدينة / City">
@@ -196,7 +207,7 @@
   <section class="page" id="page-search">
     <h2 class="section-title" data-i18n="search">بحث شامل</h2>
     <div class="row wrap">
-      <input id="globalSearch" class="grow" placeholder="ابحث في السور والأذكار والمقالات والدروس...">
+      <input id="globalSearch" type="search" class="grow" placeholder="ابحث في السور والأذكار والمقالات والدروس...">
       <select id="searchFilter"><option value="all">الكل</option><option value="surah">سور</option><option value="adhkar">أذكار</option><option value="article">مقالات</option><option value="lesson">دروس</option></select>
     </div>
     <div id="searchResults" class="list"></div>
@@ -228,7 +239,14 @@
   </section>
 </main>
 
-<nav class="bottom-nav" id="bottomNav"></nav>
+<div id="moreSheet" class="sheet hidden" role="dialog" aria-label="المزيد">
+  <div class="sheet-card">
+    <div class="row"><h3 class="grow" data-i18n="more">المزيد</h3><button class="icon-btn" id="moreClose" aria-label="إغلاق">✕</button></div>
+    <div class="quick-grid" id="moreGrid"></div>
+    <p class="muted center">MUSLIM | مُسْلِم — الإصدار <span id="appVersion">2.0.0</span><br>القرآن من AlQuran Cloud • المواقيت من Aladhan</p>
+  </div>
+</div>
+<nav class="bottom-nav" id="bottomNav" aria-label="التنقل الرئيسي"></nav>
 <div id="toast" class="toast" role="status"></div>
 <script src="config.js" onerror="void 0"></script>
 <script src="app.js"></script>
