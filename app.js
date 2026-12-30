@@ -121,6 +121,94 @@ function generateIdeas(){
   renderList('ideaResults', pool.slice(0,5).map(escapeHtml), '💡');
 }
 
+/* 7 — مولد فيديو */
+const VIDEO_STYLES={
+  islamic:{name:'إسلامي هادئ', bg:['#014A7A','#02538A','#0B6FA8'], accent:'#F59E0B', text:'#FFFFFF', sub:'ألوان زرقاء هادئة مع لمسة ذهبية، إضاءة ناعمة، أجواء تأملية'},
+  cinematic:{name:'سينمائي', bg:['#0B1020','#1A2436','#2B3A55'], accent:'#E8B34B', text:'#FFFFFF', sub:'ألوان داكنة درامية، تباين قوي، حركة كاميرا بطيئة'},
+  funny:{name:'مضحك', bg:['#7C2D12','#C2410C','#F59E0B'], accent:'#FFFFFF', text:'#FFFFFF', sub:'ألوان زاهية وحيوية، حركة سريعة ومرحة'},
+  edu:{name:'تعليمي', bg:['#065F46','#0B6FA8','#014A7A'], accent:'#FDE68A', text:'#FFFFFF', sub:'ألوان واضحة وبسيطة، نص كبير ومقروء'}
+};
+function buildVideoPrompt(){
+  const idea=(document.getElementById('videoIdea').value||'').trim();
+  if(!idea){ toast('اكتب فكرة الفيديو أولاً'); return; }
+  const style=VIDEO_STYLES[document.getElementById('videoStyle').value];
+  const fmt=document.getElementById('videoFormat').value;
+  const dur=document.getElementById('videoDuration').value;
+  const aspect=fmt==='vertical'?'vertical 9:16, 720x1280':'wide 16:9, 1280x720';
+  const en=`A ${style.name.toLowerCase()} short video about "${idea}", ${aspect}, ${dur} seconds, cinematic camera movement, ${style.sub}, high quality, smooth motion, professional lighting, no watermark, Arabic text overlay: "${idea}".`;
+  const html=
+    `<p><strong>🎬 البرومبت (انسخه إلى Runway / Pika / Luma / Kling):</strong><br>${escapeHtml(en)}</p>`+
+    `<p><strong>🎞️ المشاهد:</strong><br>1) لقطة افتتاحية تعرّف بالفكرة: ${escapeHtml(idea)}.<br>2) لقطة وسطى تشرح الموقف أو الدرس بهدوء ووضوح.<br>3) لقطة ختامية بجملة مؤثرة تلخّص الفكرة.</p>`+
+    `<p><strong>⚙️ الإعدادات:</strong> النمط: ${style.name} • الصيغة: ${aspect} • المدة: ${dur} ثوانٍ.</p>`;
+  document.getElementById('videoPromptResults').innerHTML=html;
+}
+function wrapText(ctx, text, maxWidth){
+  const words=text.split(/\s+/); const lines=[]; let line='';
+  words.forEach(w=>{ const t=line?line+' '+w:w; if(ctx.measureText(t).width>maxWidth && line){ lines.push(line); line=w; } else line=t; });
+  if(line) lines.push(line); return lines;
+}
+async function generateVideo(){
+  const idea=(document.getElementById('videoIdea').value||'').trim() || 'فيديو جديد';
+  const style=VIDEO_STYLES[document.getElementById('videoStyle').value];
+  const vertical=document.getElementById('videoFormat').value==='vertical';
+  const dur=parseInt(document.getElementById('videoDuration').value,10)||8;
+  const W=vertical?720:1280, H=vertical?1280:720;
+  const status=document.getElementById('videoStatus');
+  const preview=document.getElementById('videoPreview');
+  if(!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream){ toast('متصفحك لا يدعم توليد الفيديو — جرّب Chrome أو Edge'); return; }
+  status.textContent='⏳ جارٍ توليد الفيديو... لا تغلق الصفحة.';
+  preview.innerHTML='';
+  const canvas=document.createElement('canvas'); canvas.width=W; canvas.height=H;
+  const ctx=canvas.getContext('2d');
+  const stream=canvas.captureStream(30);
+  let mime='video/webm';
+  if(!MediaRecorder.isTypeSupported(mime)) mime='';
+  let rec; try{ rec=new MediaRecorder(stream, mime?{mimeType:mime, videoBitsPerSecond:8000000}:undefined); }catch(e){ toast('تعذر بدء التسجيل في هذا المتصفح'); status.textContent='تعذر توليد الفيديو في هذا المتصفح.'; return; }
+  const chunks=[]; rec.ondataavailable=e=>{ if(e.data.size) chunks.push(e.data); };
+  const done=new Promise(res=>{ rec.onstop=res; });
+  rec.start(200);
+  const t0=performance.now();
+  const lines=wrapText(ctx, idea, W*0.8);
+  function draw(now){
+    const t=Math.min(1,(now-t0)/(dur*1000));
+    const g=ctx.createLinearGradient(0,0,W,H);
+    g.addColorStop(0,style.bg[0]); g.addColorStop(0.55,style.bg[1]); g.addColorStop(1,style.bg[2]);
+    ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+    // moving glow circles
+    for(let i=0;i<5;i++){
+      const cx=W*(0.2+0.15*i)+Math.sin(now/900+i)*40, cy=H*(0.25+0.12*i)+Math.cos(now/1100+i)*30, r=60+40*Math.sin(now/700+i);
+      ctx.beginPath(); ctx.arc(cx,cy,Math.max(20,r),0,Math.PI*2);
+      ctx.fillStyle='rgba(255,255,255,0.08)'; ctx.fill();
+    }
+    // accent ring
+    ctx.beginPath(); ctx.arc(W/2,H*0.38,Math.min(W,H)*0.22+10*Math.sin(now/500),0,Math.PI*2);
+    ctx.strokeStyle=style.accent; ctx.lineWidth=6; ctx.stroke();
+    ctx.font=`900 ${Math.round(W*0.09)}px Cairo, Tajawal, sans-serif`;
+    ctx.fillStyle=style.accent; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText('✦', W/2, H*0.38);
+    // kinetic title
+    ctx.font=`900 ${Math.round(W*0.075)}px Cairo, Tajawal, sans-serif`;
+    ctx.fillStyle=style.text; ctx.textAlign='center';
+    const lh=W*0.11, y0=H*0.58-(lines.length-1)*lh/2;
+    lines.forEach((ln,i)=>{ const a=Math.min(1, Math.max(0,(t* dur - i*0.4)/0.6)); ctx.globalAlpha=a; ctx.fillText(ln, W/2, y0+i*lh); });
+    ctx.globalAlpha=1;
+    ctx.font=`700 ${Math.round(W*0.035)}px Tajawal, Cairo, sans-serif`;
+    ctx.fillStyle='rgba(255,255,255,0.85)';
+    ctx.fillText('أدوات AI العربية', W/2, H*0.78);
+    // progress bar
+    ctx.fillStyle='rgba(255,255,255,0.25)'; ctx.fillRect(W*0.1, H-40, W*0.8, 8);
+    ctx.fillStyle=style.accent; ctx.fillRect(W*0.1, H-40, W*0.8*t, 8);
+    if(t<1) requestAnimationFrame(draw); else rec.stop();
+  }
+  requestAnimationFrame(draw);
+  await done;
+  const blob=new Blob(chunks,{type:'video/webm'});
+  const url=URL.createObjectURL(blob);
+  preview.innerHTML=`<video controls playsinline src="${url}"></video><br><a href="${url}" download="video-${Date.now()}.webm">⬇ تحميل الفيديو (WebM)</a>`;
+  status.textContent='✅ تم توليد الفيديو — شاهد المعاينة أعلاه وحمّله. للفيديو الواقعي عالي الدقة، استخدم البرومبت مع Runway أو Pika أو Luma أو Kling.';
+  toast('تم توليد الفيديو ✓');
+}
+
 /* 6 — مولد عناوين وهاشتاغات */
 function generateHashtags(){
   const input=(document.getElementById('hashInput').value||'').trim();

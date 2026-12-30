@@ -59,4 +59,8 @@ footer{background:var(--blue);color:#D9ECF7;text-align:center;padding:28px 0;mar
 .fine{font-size:13px;opacity:.8}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(80px);background:#12222E;color:#fff;padding:12px 20px;border-radius:999px;font-weight:700;opacity:0;transition:.3s;z-index:50;max-width:90vw;text-align:center}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.video-preview{margin-top:14px}
+.video-preview:empty{display:none}
+.video-preview video{width:100%;max-height:420px;border-radius:12px;background:#000;display:block}
+.video-preview a{font-weight:800;display:inline-block;margin-top:10px}
 @media(max-width:600px){.hero{padding:44px 0 40px}.topbar nav{gap:12px}}

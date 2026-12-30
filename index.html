@@ -33,7 +33,7 @@
       <a class="btn ghost" href="#how">كيف تعمل؟</a>
     </div>
     <div class="stats">
-      <div><strong>6</strong><span>أدوات مجانية</span></div>
+      <div><strong>7</strong><span>أدوات مجانية</span></div>
       <div><strong>100%</strong><span>بدون تسجيل</span></div>
       <div><strong>0</strong><span>تكلفة للاستخدام</span></div>
     </div>
@@ -114,6 +114,38 @@
       <button class="btn primary block" onclick="generateIdeas()">ولّد 5 أفكار</button>
       <div class="results" id="ideaResults"></div>
       <button class="btn ghost block" onclick="copyText('ideaResults','انسخ الأفكار')">📋 نسخ الأفكار</button>
+    </article>
+
+    <!-- 7. مولد فيديو -->
+    <article class="card" id="tool-video">
+      <h3>🎥 مولد فيديو</h3>
+      <p class="hint">اكتب فكرة الفيديو: نجهّز لك برومبت احترافي لأدوات توليد الفيديو بالذكاء الاصطناعي، ونولّد لك أيضاً فيديو متحركاً قصيراً مباشرة في المتصفح — بدون تسجيل وبدون مفتاح API.</p>
+      <label>فكرة الفيديو</label>
+      <input type="text" id="videoIdea" placeholder="مثال: الصبر عند الغضب">
+      <label>نمط الفيديو</label>
+      <select id="videoStyle">
+        <option value="islamic">إسلامي هادئ — ألوان زرقاء وذهبية</option>
+        <option value="cinematic">سينمائي — ألوان داكنة ودرامية</option>
+        <option value="funny">مضحك — ألوان زاهية وحيوية</option>
+        <option value="edu">تعليمي — واضح وبسيط</option>
+      </select>
+      <label>صيغة الفيديو</label>
+      <select id="videoFormat">
+        <option value="vertical">عمودي 9:16 — ريلز / تيك توك</option>
+        <option value="wide">أفقي 16:9 — يوتيوب</option>
+      </select>
+      <label>المدة</label>
+      <select id="videoDuration">
+        <option value="5">5 ثوانٍ</option>
+        <option value="8" selected>8 ثوانٍ</option>
+        <option value="10">10 ثوانٍ</option>
+      </select>
+      <button class="btn primary block" onclick="buildVideoPrompt()">ولّد برومبت الفيديو</button>
+      <div class="results script" id="videoPromptResults"></div>
+      <button class="btn ghost block" onclick="copyText('videoPromptResults','انسخ برومبت الفيديو')">📋 نسخ البرومبت</button>
+      <button class="btn primary block" onclick="generateVideo()">▶ توليد فيديو متحرك الآن (في المتصفح)</button>
+      <p class="hint" id="videoStatus">الفيديو المتحرك يُنشأ محلياً في متصفحك ويُحفظ بصيغة WebM. للفيديو الواقعي عالي الدقة، انسخ البرومبت أعلاه والصقه في Runway أو Pika أو Luma أو Kling.</p>
+      <div class="video-preview" id="videoPreview"></div>
     </article>
 
     <!-- 6. هاشتاغات -->
