@@ -140,7 +140,7 @@ window.Store={
     if(id==='default'||id===state.activeProfile)return false;
     state.profiles=state.profiles.filter(x=>x.id!==id);delete state.profileData[id];save();return true;},
   exportLibrary(){
-    return JSON.stringify({app:'ANIME X',version:'4.1.0',exportedAt:new Date().toISOString(),
+    return JSON.stringify({app:'ANIME X',version:'4.2.0',exportedAt:new Date().toISOString(),
       profile:this.profile().name,lists:state.lists,favorites:state.favorites,
       watchProgress:state.watchProgress,readProgress:state.readProgress,
       collections:state.collections,settings:state.settings,

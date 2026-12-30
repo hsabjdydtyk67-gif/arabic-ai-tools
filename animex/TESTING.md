@@ -104,3 +104,14 @@ home at 320/390/412/768), inspected visually.
 - AniList from a real user device: definitive check is first phone load;
   if blocked there too, Kitsu fallback serves real data automatically.
 - No real Android device test (Chromium emulation only).
+
+## v4.2.0 QA (2026-12-30)
+Chromium 360x740 + 412x915, 16/16 passed, zero page errors:
+premium page >=20 free features, Arabic title, no horizontal overflow
+(premium + downloads), >=30 download buttons, offline download stored
+(5,137,290 bytes; real classic MP4 served via route interception because
+the sandbox browser cannot reach archive.org — CORS verified live via
+curl: `Access-Control-Allow-Origin: *`), download listed after reload,
+offline player opens with blob: source and playback time advances with
+archive.org blocked. Screenshots: premium-360x740, downloads-360x740,
+player-offline-360x740.

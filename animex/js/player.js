@@ -97,7 +97,7 @@ function openPlayer(m,episode,source,opts){
       <div class="field"><label>${I18N.t('speed')}</label>
         <select id="ax-speed" class="input">${[0.5,0.75,1,1.25,1.5,1.75,2].map(s=>
           `<option value="${s}" ${Number(st.defaultSpeed)===s?'selected':''}>${s}x</option>`).join('')}</select></div>
-      <div class="field"><label>${I18N.t('quality')}</label>
+      <div class="field"><label>${I18N.t('server_quality')}</label>
         ${source.qualities&&source.qualities.length?
           `<select id="ax-quality" class="input"><option value="">${I18N.t('auto_quality')}</option>
            ${source.qualities.map((q,i)=>`<option value="${i}" ${st.quality===q.label?'selected':''}>${UI.esc(q.label)}</option>`).join('')}</select>`

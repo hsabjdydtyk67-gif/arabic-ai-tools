@@ -123,27 +123,64 @@ async function searchArchive(query){
   }catch(e){}
   return out;
 }
-function sourceFor(media){
+function sourceFor(media,extra){
   const c=media&&media.classic?media:byId(media&&media.id);
   if(!c)return null;
-  return{src:c.classic.src,type:'mp4',provider:'archive.org',test:false,
+  return Object.assign({src:c.classic.src,type:'mp4',provider:'archive.org',test:false,
     label:'\u25B6 '+I18N.t('classics_badge')+' \u2014 Internet Archive',
-    subtitles:null,audioTracks:null,qualities:null,intro:null,outro:null};
+    subtitles:null,audioTracks:null,qualities:null,intro:null,outro:null},extra||{});
+}
+/* Multiple servers/qualities: every MP4 file archive.org holds for this
+   public-domain item, largest last. Cached per identifier. */
+const sourcesCache={};
+async function sources(media){
+  const c=media&&media.classic?media:byId(media&&media.id);
+  if(!c)return[];
+  const id=c.classic.identifier;
+  if(sourcesCache[id])return sourcesCache[id];
+  try{
+    const ctrl=new AbortController();const timer=setTimeout(()=>ctrl.abort(),6000);
+    const r=await fetch('https://archive.org/metadata/'+encodeURIComponent(id),{signal:ctrl.signal});
+    clearTimeout(timer);
+    if(!r.ok)throw new Error(r.status);
+    const meta=await r.json();
+    const mp4s=(meta.files||[]).filter(f=>/\.mp4$/i.test(f.name||'')&&!/trailer|sample|preview/i.test(f.name));
+    const seen=new Set();const out=[];
+    mp4s.sort((a,b)=>Number(a.size||0)-Number(b.size||0)).forEach(f=>{
+      const src=DL+id+'/'+encodeURIComponent(f.name);
+      if(seen.has(src))return;seen.add(src);
+      const mb=f.size?Math.round(Number(f.size)/1048576*10)/10:null;
+      const tag=/512kb/i.test(f.name)?'512kb':(/64kb/i.test(f.name)?'64kb':(mb?mb+' MB':'MP4'));
+      out.push({label:'archive.org · '+tag+(mb?' ('+mb+' MB)':''),src});
+    });
+    sourcesCache[id]=out.length>1?out:[];
+    return sourcesCache[id];
+  }catch(e){return[]}
+}
+async function richSource(media){
+  const extra={};
+  const qs=await sources(media);
+  if(qs.length)extra.qualities=qs;
+  if(window.Downloads){
+    const url=await Downloads.blobUrl(media);
+    if(url){extra.src=url;extra.label='⬇️ '+I18N.t('offline_badge')+' · '+I18N.t('classics_badge');}
+  }
+  return sourceFor(media,extra);
 }
 /* Play in the premium player; next/prev moves within the given playlist
    (defaults to the whole curated library). Resume/continue-watching are
    handled by the player + Store.watchProgress. */
-function play(media,playlist){
+async function play(media,playlist){
   const list=(playlist&&playlist.length?playlist:CLASSICS).filter(c=>c&&c.classic);
   const idx=Math.max(0,list.findIndex(c=>c.id===media.id));
   const titles={};list.forEach((c,i)=>{titles[i+1]=UI.title(c);});
-  Player.openPlayer(list[idx],idx+1,sourceFor(list[idx]),{
+  Player.openPlayer(list[idx],idx+1,await richSource(list[idx]),{
     total:list.length,epTitles:titles,
     resolveMedia:async ep=>{
       const c=list[ep-1];if(!c)return null;
-      return{media:c,source:sourceFor(c)};
+      return{media:c,source:await richSource(c)};
     }});
 }
-window.Classics={list:CLASSICS,categories:CATEGORIES,byId,sourceFor,play,
+window.Classics={list:CLASSICS,categories:CATEGORIES,byId,sourceFor,sources,play,
   searchLocal,searchArchive,register};
 })();

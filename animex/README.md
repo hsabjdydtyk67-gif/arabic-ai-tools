@@ -146,3 +146,15 @@ watch-together), `js/player.js`, `js/reader.js`, `js/i18n.js`,
 GitHub Pages is static hosting only — not a streaming server or backend.
 Attribution: metadata/images AniList & Kitsu; classics Internet Archive;
 trailers YouTube embeds.
+
+## v4.2.0 — All features free (كل المميزات مجانية)
+No paywall, no ads, no forced account. New `#/premium` page lists every
+premium-style feature with a working entry point: ad-free use, offline
+downloads of legal public-domain classics (Cache Storage download manager
+with progress, storage usage, offline playback), background/lock-screen
+playback (Media Session), PiP, multiple archive.org servers/qualities for
+classics, subtitle customization, skip intro/outro, auto-next, exact
+resume, library export/import, profiles/PIN, themes/accents,
+notifications, parental controls, data saver, statistics/achievements,
+collections/favorites, calendar, advanced search filters.
+Licensed modern episodes still require an owner provider agreement.

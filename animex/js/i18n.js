@@ -327,6 +327,44 @@ offline_classics:'Classiques légaux hors ligne',community_lists:'Listes communa
 curated_collections:'Collections',collection_early:'Origines de l’anime',collection_golden:'Âge d’or du dessin animé',
 collection_features:'Longs métrages gratuits',collection_family:'Familial et léger',match_score:'Compatibilité avec vos goûts'});
 
+/* v4.2 — all features free */
+Object.assign(STR.ar,{premium_free:'كل المميزات مجانية',premium_title:'👑 كل المميزات مجانية — بلا اشتراك وبلا إعلانات',
+premium_note:'في ANIME X لا يوجد جدار دفع: كل ميزة في هذه الصفحة مفتوحة للجميع مجاناً، بلا إعلانات وبلا حساب إجباري. اضغط أي ميزة لاستعمالها فوراً.',
+feat_adfree:'بدون إعلانات نهائياً',feat_downloads:'تنزيل الكلاسيكيات القانونية دون اتصال',feat_background:'تشغيل بالخلفية وشاشة القفل',
+feat_pip:'صورة داخل صورة (PiP)',feat_servers:'سيرفرات وجودات متعددة للكلاسيكيات',feat_subs:'تخصيص الترجمة بالكامل',
+feat_skip:'تخطي المقدمة والنهاية',feat_autonext:'الحلقة التالية تلقائياً',feat_resume:'استئناف من نفس الثانية',
+feat_sync:'تصدير واستيراد مكتبتك',feat_profiles:'ملفات شخصية ورمز PIN',feat_themes:'ثيمات وألوان مخصصة',
+feat_notif:'إشعارات الحلقات الجديدة',feat_parental:'رقابة أبوية',feat_datasaver:'وضع توفير البيانات',
+feat_stats:'إحصائيات وإنجازات',feat_collections:'مجموعات ومفضلة',feat_calendar:'تقويم الإصدارات',
+feat_filters:'بحث وفلاتر متقدمة',download_now:'⬇️ نزّل دون اتصال',downloaded:'✓ منزّل — يعمل دون اتصال',
+downloading:'جارٍ التنزيل…',download_done:'اكتمل التنزيل ✓',download_failed:'فشل التنزيل — تحقق من الاتصال',
+my_downloads:'تنزيلاتي دون اتصال',delete_download:'حذف التنزيل',play_offline:'▶ شغّل دون اتصال',
+storage_used:'المساحة المستعملة للتنزيلات',server_quality:'السيرفر / الجودة',offline_badge:'دون اتصال'});
+Object.assign(STR.en,{premium_free:'All features free',premium_title:'👑 All features free — no subscription, no ads',
+premium_note:'ANIME X has no paywall: every feature on this page is open to everyone, free, ad-free, no forced account. Tap any feature to use it now.',
+feat_adfree:'Completely ad-free',feat_downloads:'Offline downloads of legal classics',feat_background:'Background & lock-screen playback',
+feat_pip:'Picture-in-picture (PiP)',feat_servers:'Multiple servers/qualities for classics',feat_subs:'Full subtitle customization',
+feat_skip:'Skip intro & outro',feat_autonext:'Automatic next episode',feat_resume:'Resume at the exact second',
+feat_sync:'Export & import your library',feat_profiles:'Profiles & PIN',feat_themes:'Themes & accent colors',
+feat_notif:'New-episode notifications',feat_parental:'Parental controls',feat_datasaver:'Data saver mode',
+feat_stats:'Statistics & achievements',feat_collections:'Collections & favorites',feat_calendar:'Release calendar',
+feat_filters:'Advanced search & filters',download_now:'⬇️ Download offline',downloaded:'✓ Downloaded — works offline',
+downloading:'Downloading…',download_done:'Download complete ✓',download_failed:'Download failed — check connection',
+my_downloads:'My offline downloads',delete_download:'Delete download',play_offline:'▶ Play offline',
+storage_used:'Download storage used',server_quality:'Server / quality',offline_badge:'Offline'});
+Object.assign(STR.fr,{premium_free:'Tout est gratuit',premium_title:'👑 Toutes les fonctions gratuites — sans abonnement ni pubs',
+premium_note:'ANIME X n’a aucun paywall : chaque fonction de cette page est ouverte à tous, gratuitement, sans pubs et sans compte forcé.',
+feat_adfree:'Sans publicité',feat_downloads:'Téléchargement hors ligne des classiques légaux',feat_background:'Lecture en arrière-plan',
+feat_pip:'Image dans l’image (PiP)',feat_servers:'Serveurs/qualités multiples',feat_subs:'Sous-titres personnalisables',
+feat_skip:'Passer intro & outro',feat_autonext:'Épisode suivant automatique',feat_resume:'Reprise à la seconde exacte',
+feat_sync:'Exporter/importer la bibliothèque',feat_profiles:'Profils et PIN',feat_themes:'Thèmes et couleurs',
+feat_notif:'Notifications de nouveaux épisodes',feat_parental:'Contrôle parental',feat_datasaver:'Économie de données',
+feat_stats:'Statistiques et succès',feat_collections:'Collections et favoris',feat_calendar:'Calendrier des sorties',
+feat_filters:'Recherche et filtres avancés',download_now:'⬇️ Télécharger hors ligne',downloaded:'✓ Téléchargé — hors ligne',
+downloading:'Téléchargement…',download_done:'Téléchargement terminé ✓',download_failed:'Échec — vérifiez la connexion',
+my_downloads:'Mes téléchargements hors ligne',delete_download:'Supprimer',play_offline:'▶ Lire hors ligne',
+storage_used:'Stockage des téléchargements',server_quality:'Serveur / qualité',offline_badge:'Hors ligne'});
+
 let lang=localStorage.getItem('animex_lang')||'ar';
 window.I18N={
   get lang(){return lang},

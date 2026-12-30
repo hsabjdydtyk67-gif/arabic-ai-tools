@@ -1,4 +1,4 @@
-/* ANIME X app — router & pages. Version 4.1.0 (premium streaming platform) */
+/* ANIME X app — router & pages. Version 4.2.0 (premium streaming platform) */
 (function(){
 const view=document.getElementById('view');
 const GENRES=['Action','Adventure','Comedy','Drama','Fantasy','Horror','Mecha','Music','Mystery','Psychological','Romance','Sci-Fi','Slice of Life','Sports','Supernatural','Thriller'];
@@ -12,7 +12,7 @@ const DRAWER=[['home','🏠','home'],['anime','🎬','anime'],['manga','📚','m
 ['history','🕘','history_page'],['collections','🗂️','collections_page'],
 ['settings','⚙️','settings_title'],['profile','👤','profile'],
 ['help','❓','help'],['about','ℹ️','about']];
-const DRAWER_EXTRA=[['watch','▶','watch_hub'],['discover','🧭','discover'],['movies','🍿','movies'],['classics','🎞️','classics'],
+const DRAWER_EXTRA=[['premium','👑','premium_free'],['watch','▶','watch_hub'],['discover','🧭','discover'],['movies','🍿','movies'],['classics','🎞️','classics'],
 ['manhua','🐉','manhua'],['search','🔍','search'],['assistant','🤖','assistant'],
 ['diagnostics','📡','diagnostics'],['watchtogether','👥','watch_together']];
 function renderNav(route){
@@ -157,6 +157,7 @@ async function pageHome(){
     </section>
     <div class="carousel-dots" id="hero-dots">${featured.map((_,i)=>
       `<button data-slide="${i}" class="${i===0?'active':''}" aria-label="slide ${i+1}"></button>`).join('')}</div>
+    <a class="free-banner" href="#/premium"><span>👑 ${I18N.t('premium_title')}</span><span aria-hidden="true">›</span></a>
     ${cw.length?UI.rail('▶ '+I18N.t('continue_watching'),cw,progressExtra('watch'))
       :UI.emptyPanel('▶',I18N.t('cw_empty'),I18N.t('cw_empty_sub'),
         `<a class="btn primary" href="#/anime">${I18N.t('browse_anime')}</a>`)}
@@ -901,34 +902,89 @@ async function pageDiscover(){
     }catch(e){}
   }
 }
+function fmtMB(bytes){return (Math.round((bytes||0)/104857.6)/10)+' MB'}
 function pageDownloads(){
   const saved=[...Object.values(Store.state.lists).map(e=>e.snapshot),
                ...Object.values(Store.state.favorites)];
   const unique=[...new Map(saved.map(m=>[m.id,m])).values()];
+  const mine=window.Downloads?Downloads.list():[];
   setView(`<h1 style="font-weight:900">⬇️ ${I18N.t('downloads')}</h1>
-  <div class="panel"><p class="synopsis">⚖️ ${I18N.t('downloads_note')}</p>
-  <div class="btn-row">
-    <a class="btn primary" href="${Player.TEST_STREAM}" download target="_blank" rel="noopener">⬇️ Sintel trailer (test, CC-BY)</a>
-    <button class="btn" id="dl-demo-pages">⬇️ Demo reader pages (SVG)</button>
-    <button class="btn" id="dl-clear-cache">🧹 Cache</button>
-  </div><p class="card-sub" id="storage-info"></p></div>
-  <section class="section"><div class="section-head"><h2>🎞️ ${I18N.t('offline_classics')}</h2></div>
-    <div class="grid">${Classics.list.slice(0,12).map(c=>`
+  <div class="panel"><p class="synopsis">👑 ${I18N.t('premium_note')}</p>
+  <p class="synopsis">⚖️ ${I18N.t('downloads_note')}</p>
+  <p class="card-sub" id="storage-info">${I18N.t('storage_used')}: ${fmtMB(window.Downloads?Downloads.usageBytes():0)} · ${mine.length} ⬇️</p>
+  <div class="btn-row"><a class="btn primary" href="#/premium">👑 ${I18N.t('premium_free')}</a>
+  <button class="btn" id="dl-clear-cache">🧹 Cache</button></div></div>
+  <section class="section"><div class="section-head"><h2>⬇️ ${I18N.t('my_downloads')} (${mine.length})</h2></div>
+  ${mine.length?`<div class="grid">${mine.map(d=>`
+    <div class="card"><div class="cover"><img loading="lazy" src="${UI.esc(d.cover)}" alt="" onerror="this.style.display='none'">
+    <span class="status">${fmtMB(d.size)}</span></div>
+    <div class="card-body"><div class="card-title">${UI.esc(d.title)}</div>
+    <div class="card-sub">✓ ${I18N.t('offline_badge')}${d.year?' · '+d.year:''}</div>
+    <div class="btn-row"><button class="btn primary small" data-play-dl="${UI.esc(d.id)}">${I18N.t('play_offline')}</button>
+    <button class="btn danger small" data-del-dl="${UI.esc(d.id)}" aria-label="${I18N.t('delete_download')}">🗑️</button></div>
+    </div></div>`).join('')}</div>`
+    :UI.emptyPanel('⬇️',I18N.t('my_downloads'),I18N.t('empty'),
+      `<a class="btn primary" href="#/classics">🎞️ ${I18N.t('classics_library')}</a>`)}
+  </section>
+  <section class="section"><div class="section-head"><h2>🎞️ ${I18N.t('offline_classics')} (${Classics.list.length})</h2></div>
+    <div class="grid">${Classics.list.map(c=>`
       <div class="card"><div class="cover"><img loading="lazy" src="${UI.esc(c.cover)}" alt="" onerror="this.style.display='none'">
       <span class="status">${c.year||''}</span></div>
       <div class="card-body"><div class="card-title">${UI.esc(UI.title(c))}</div>
-      <div class="btn-row"><a class="btn primary small" href="${UI.esc(c.classic.src)}" download target="_blank" rel="noopener">${I18N.t('download_classic')}</a></div>
-      </div></div>`).join('')}</div></section>
-  ${unique.length?`<section class="section"><div class="section-head"><h2>💾 ${I18N.t('mylist')} (offline metadata)</h2></div>${UI.grid(unique)}</section>`
-    :UI.state('⬇️',I18N.t('empty'),'')}`);
-  document.getElementById('dl-demo-pages').onclick=()=>{
-    const a=document.createElement('a');
-    a.href=Reader.pageSVG(1,1);a.download='animex-demo-page.svg';a.click();UI.toast('⬇️');};
+      <div class="progress" data-dl-bar="${UI.esc(c.id)}" hidden><i style="width:0%"></i></div>
+      <div class="btn-row">
+        <button class="btn primary small" data-play-classic="${UI.esc(c.id)}">▶ ${I18N.t('play_inside')}</button>
+        ${window.Downloads&&Downloads.has(c.id)
+          ?`<span class="chip gold">${I18N.t('downloaded')}</span>`
+          :`<button class="btn small" data-dl="${UI.esc(c.id)}">${I18N.t('download_now')}</button>`}
+      </div></div></div>`).join('')}</div></section>
+  ${unique.length?`<section class="section"><div class="section-head"><h2>💾 ${I18N.t('mylist')} (offline metadata)</h2></div>${UI.grid(unique)}</section>`:''}`);
+  bindClassicCards(view,Classics.list);
   document.getElementById('dl-clear-cache').onclick=()=>{API.clearCache();UI.toast('🧹');};
+  view.querySelectorAll('[data-dl]').forEach(btn=>btn.onclick=async()=>{
+    const c=Classics.byId(btn.dataset.dl);if(!c)return;
+    const bar=view.querySelector(`[data-dl-bar="${CSS.escape(c.id)}"]`);
+    btn.disabled=true;btn.textContent=I18N.t('downloading');
+    if(bar)bar.hidden=false;
+    try{
+      await Downloads.download(c,pct=>{
+        if(bar&&pct!=null)bar.querySelector('i').style.width=pct+'%';
+        if(pct!=null)btn.textContent=I18N.t('downloading')+' '+pct+'%';});
+      UI.toast('⬇️ '+I18N.t('download_done'));pageDownloads();
+    }catch(e){
+      btn.disabled=false;btn.textContent=I18N.t('download_now');
+      if(bar)bar.hidden=true;UI.toast('✕ '+I18N.t('download_failed'));}
+  });
+  view.querySelectorAll('[data-play-dl]').forEach(btn=>btn.onclick=()=>{
+    const c=Classics.byId(btn.dataset.playDl);if(c)Classics.play(c,Classics.list);});
+  view.querySelectorAll('[data-del-dl]').forEach(btn=>btn.onclick=async()=>{
+    await Downloads.remove(btn.dataset.delDl);UI.toast('🗑️');pageDownloads();});
   if(navigator.storage&&navigator.storage.estimate)
     navigator.storage.estimate().then(e=>{
       const el=document.getElementById('storage-info');
-      if(el)el.textContent='Storage: '+Math.round((e.usage||0)/1024)+' KB';});
+      if(el)el.textContent+=' · Browser: '+fmtMB(e.usage||0);});
+}
+/* All-features-free premium page: every entry opens the real feature. */
+function pagePremium(){
+  const F=[
+    ['🚫','feat_adfree','#/about'],['⬇️','feat_downloads','#/downloads'],
+    ['🎧','feat_background','#/watch'],['🖼️','feat_pip','#/watch'],
+    ['🖥️','feat_servers','#/classics'],['💬','feat_subs','#/settings'],
+    ['⏭️','feat_skip','#/settings'],['▶️','feat_autonext','#/settings'],
+    ['⏱️','feat_resume','#/continue'],['💾','feat_sync','#/settings'],
+    ['👤','feat_profiles','#/profile'],['🎨','feat_themes','#/settings'],
+    ['🔔','feat_notif','#/notifications'],['👨‍👩‍👧','feat_parental','#/settings'],
+    ['📶','feat_datasaver','#/settings'],['🏆','feat_stats','#/profile'],
+    ['🗂️','feat_collections','#/collections'],['🗓️','feat_calendar','#/calendar'],
+    ['🔍','feat_filters','#/search'],['❤️','favorites_page','#/favorites']];
+  setView(`<h1 style="font-weight:900">${I18N.t('premium_title')}</h1>
+  <div class="panel free-hero"><p class="synopsis">${I18N.t('premium_note')}</p>
+  <div class="btn-row"><a class="btn primary" href="#/watch">▶ ${I18N.t('watch_hub')}</a>
+  <a class="btn" href="#/downloads">⬇️ ${I18N.t('downloads')}</a></div></div>
+  <div class="free-grid">${F.map(([ic,key,href])=>
+    `<a class="free-item" href="${href}"><span class="free-ic">${ic}</span>
+     <span>${I18N.t(key)}</span><span class="chip gold">0</span></a>`).join('')}</div>
+  <p class="card-sub" style="margin-top:14px">⚖️ ${I18N.t('licensed_note')}</p>`);
 }
 
 function googleClick(){
@@ -1225,7 +1281,7 @@ function pageSettings(){
       <a class="btn" href="#/downloads">⬇️ ${I18N.t('downloads')}</a>
       <button class="btn danger" id="set-clear-all">🗑️ ${I18N.t('clear_all')}</button>
     </div>
-    <p class="card-sub" style="padding-top:10px">${I18N.t('version')} 4.1.0 · ANIME X</p>
+    <p class="card-sub" style="padding-top:10px">${I18N.t('version')} 4.2.0 · ANIME X</p>
   </div>
   <div class="panel settings-group"><h3>🔒 ${I18N.t('privacy')}</h3>
     ${row(I18N.t('history_page'),toggle('privacyHistory'))}
@@ -1763,7 +1819,7 @@ function pageAbout(){
   <div class="panel" style="text-align:center">
     <img src="logo.svg" alt="ANIME X" style="width:96px;height:96px">
     <h3>ANIME X | عالم الأنمي</h3>
-    <p class="card-sub">${I18N.t('version')} 4.1.0</p>
+    <p class="card-sub">${I18N.t('version')} 4.2.0</p>
     <p class="synopsis">${I18N.t('attribution')}</p>
     <p class="synopsis">${I18N.t('source_note')}</p>
     <p class="synopsis">${I18N.t('classics_note')}</p>
@@ -1852,6 +1908,7 @@ function route(){
   else if(page==='calendar')pageCalendar();
   else if(page==='mylist')pageMyList();
   else if(page==='downloads')pageDownloads();
+  else if(page==='premium')pagePremium();
   else if(page==='profile')pageProfile();
   else if(page==='admin')pageAdmin();
   else if(page==='settings')pageSettings();
