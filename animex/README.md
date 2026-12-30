@@ -1,4 +1,4 @@
-# ANIME X | عالم الأنمي — v3.0.0
+# ANIME X | عالم الأنمي — v4.0.0
 
 Premium Arabic-first anime & manga platform PWA. **Guests can use
 everything immediately with zero setup.** Real metadata, official trailer
@@ -7,6 +7,47 @@ only Google/cloud sync and licensed episode streaming need owner
 credentials (simple steps in `SUPABASE-SETUP.md`).
 
 **Live:** https://hsabjdydtyk67-gif.github.io/arabic-ai-tools/animex/
+
+## v4.0.0 — premium streaming platform upgrade
+Original ANIME X design (not copied from any reference app). Backup of v3
+source: `workspace/backups/animex-v3.0.0/`.
+- Home: hero Watch Now/Details, Smart Continue Watching (one card/anime,
+  exact episode+progress), Trending, **Top 10 ranked layout**, Most
+  Popular, Recently Added, New Episodes, Currently Airing, Upcoming,
+  Recommended, Because You Watched, Anime Movies, Manga/Manhwa.
+  Below-fold rows **lazy-load** (IntersectionObserver); images lazy.
+- **Arabic Dubbed/Subtitled:** shown as an honest availability panel —
+  rows appear only when a licensed provider declares real Arabic audio/
+  subtitle tracks (`audioLanguages`/`subtitleLanguages` in PROVIDERS).
+  Metadata APIs do not prove Arabic tracks, so none are claimed.
+- **Availability status per title** (cards + details): Full episode
+  playable / Trailer only / Metadata only / Not available.
+- Nav: 5-item bottom bar (Home/Discover/Anime/Library/Profile) +
+  expandable drawer (Discover, Movies, Manga, Manhwa, Calendar, Library,
+  History, Downloads-authorized-only, Notifications, Settings, Profile,
+  Assistant, Diagnostics…).
+- Details: age classification, duration, honest audio/subtitle/quality
+  availability, WATCH NOW / ADD TO MY LIST / MARK AS WATCHED / VIEW
+  EPISODES, episode cards with duration + watched/partial indicators,
+  season switching remembered per anime.
+- Player: Media Session, brightness/volume vertical gestures, horizontal
+  swipe episode navigation with accidental-swipe protection (≥90px,
+  mostly-horizontal, <700ms, edge-start rejected), autoplay countdown +
+  cancel, season switching in episode drawer, watched/partial markers,
+  subtitle **timing offset**, audio-language memory, error recovery with
+  retry, HLS adaptive via hls.js CDN for authorized m3u8 sources,
+  quality only from source-provided levels.
+- **Profiles:** multiple local profiles with avatar, separate
+  history/preferences/library, optional hashed PIN.
+- Discovery: instant search suggestions, trending searches, studio/season
+  filters (language/sub/dub filters honestly provider-dependent),
+  Surprise Me, mood rows, short/long anime, recently released, most
+  anticipated, **Discovery Assistant** quiz, Find Similar via
+  recommendations.
+- Personal calendar (followed titles), content-availability alerts,
+  library sort/search/filter, **Network Diagnostics** page (per-source
+  health + latency, plain language), privacy controls (history toggle,
+  clear history/search), **export/import library backup (JSON)**.
 **Repo:** https://github.com/hsabjdydtyk67-gif/arabic-ai-tools (folder `animex/`)
 
 ## What works automatically (no setup, no keys)

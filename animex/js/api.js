@@ -40,7 +40,15 @@ async function fetchRetry(url,opts,tries){
 /* Parental controls: settings.parental 'off'|'pg'|'r'.
    pg = only G/PG age ratings; r = block R18. Unknown rating passes
    (AniList list is already isAdult:false). */
-function parentalFilter(items){
+function clientFilter(items,opts){
+  if(!opts)return items;
+  let out=items;
+  if(opts.studio)out=out.filter(m=>(m.studios||[]).some(x=>x.toLowerCase().includes(String(opts.studio).toLowerCase())));
+  if(opts.maxEpisodes)out=out.filter(m=>m.episodes&&m.episodes<=opts.maxEpisodes);
+  if(opts.minEpisodes)out=out.filter(m=>m.episodes&&m.episodes>=opts.minEpisodes);
+  return out;
+}
+function parentalFilter(items,opts){items=clientFilter(items,opts);
   const mode=window.Store&&Store.state.settings.parental;
   if(!mode||mode==='off')return items;
   const allow=mode==='pg'?['G','PG']:['G','PG','R'];
@@ -211,7 +219,7 @@ window.API={
   get lastSource(){return lastSource},
   async list(opts){
     const key='list:'+JSON.stringify(opts);
-    const hit=cacheGet(key);if(hit)return parentalFilter(hit);
+    const hit=cacheGet(key);if(hit)return parentalFilter(hit,opts);
     const errors=[];
     /* 1) AniList */
     if(Date.now()<anilistDownUntil)errors.push('anilist: skipped (recent failure)');
@@ -227,18 +235,18 @@ window.API={
       if(opts.season)vars.season=opts.season;
       const d=await gql(LIST_Q,vars);
       const out=d.Page.media.map(norm).filter(Boolean);
-      lastSource='anilist';cacheSet(key,out);return parentalFilter(out);
+      lastSource='anilist';cacheSet(key,out);return parentalFilter(out,opts);
     }catch(e){anilistDownUntil=Date.now()+5*60*1000;errors.push('anilist: '+e.message);}
     /* 2) Kitsu (verified live) */
     try{
       const out=await kitsuList(opts);
-      if(out.length){lastSource='kitsu';cacheSet(key,out);return parentalFilter(out);}
+      if(out.length){lastSource='kitsu';cacheSet(key,out);return parentalFilter(out,opts);}
       errors.push('kitsu: empty');
     }catch(e){errors.push('kitsu: '+e.message);}
     /* 3) Jikan */
     try{
       const out=await jikanList(opts.type||'ANIME',opts.search);
-      lastSource='jikan';cacheSet(key,out);return parentalFilter(out);
+      lastSource='jikan';cacheSet(key,out);return parentalFilter(out,opts);
     }catch(e){errors.push('jikan: '+e.message);}
     if(window.Store)Store.logError('All metadata sources failed: '+errors.join(' | '));
     throw new Error('all sources failed');
@@ -300,14 +308,16 @@ window.API={
   },
   /* Live source probe for the owner setup checklist (no fabrication). */
   async probe(){
-    const res={};
-    try{await gql('query{Page(perPage:1){media(type:ANIME){id}}}',{});res.anilist='ok';}
-    catch(e){res.anilist=e.message;}
-    try{const r=await fetchRetry(KITSU+'/trending/anime?limit=1',
-      {headers:{Accept:'application/vnd.api+json'}},1);res.kitsu=r.ok?'ok':'http '+r.status;}
-    catch(e){res.kitsu=e.message;}
-    try{const r=await fetchT('https://archive.org/metadata/popeye-the-sailor-1933_202405',{},7000);
-      res.archive=r.ok?'ok':'http '+r.status;}catch(e){res.archive=e.message;}
+    const res={};const t0=Date.now();
+    const lat=async fn=>{const a=Date.now();try{const v=await fn();return v+' · '+(Date.now()-a)+'ms';}catch(e){return e.message+' · '+(Date.now()-a)+'ms';}};
+    res.anilist=await lat(async()=>{await gql('query{Page(perPage:1){media(type:ANIME){id}}}',{});return 'ok';});
+    res.kitsu=await lat(async()=>{const r=await fetchRetry(KITSU+'/trending/anime?limit=1',
+      {headers:{Accept:'application/vnd.api+json'}},1);return r.ok?'ok':'http '+r.status;});
+    res.archive=await lat(async()=>{const r=await fetchT('https://archive.org/metadata/popeye-the-sailor-1933_202405',{},7000);
+      return r.ok?'ok':'http '+r.status;});
+    res.jikan=await lat(async()=>{const r=await fetchT(JIKAN+'/top/anime?limit=1',{},7000);
+      return r.ok?'ok':'http '+r.status;});
+    res.totalMs=Date.now()-t0;
     return res;
   },
   clearCache(){cache={};localStorage.removeItem(CACHE_KEY);}

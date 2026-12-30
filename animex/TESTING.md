@@ -1,3 +1,34 @@
+# ANIME X — Testing report (v4.0.0, 2026-12-30)
+
+## v4 QA — 50/50 checks passed (Chromium, Playwright)
+Intercepted schema-accurate fixtures (AniList 403 as sandbox receives,
+Kitsu-shaped data with CORS, local 6s MP4 for player, SVG covers);
+service workers blocked in main context (SW bypasses route interception)
+and registration verified in a separate context. Screenshots inspected:
+home/details/player/drawer/discover/search/diagnostics/profile/settings
+at 360x740, home at 320x640 + 768x1024 (screenshots/).
+Verified: hero Watch Now/Details; Top 10 = 10 ranked items; availability
+badges; Arabic dub/sub honest note; lazy rows fill on scroll incl. Movies;
+drawer >=16 items; Discover mood results; Assistant results; Diagnostics
+per-source rows; trending searches; instant suggestions; search results;
+details buttons/episodes/availability; provider panel honest; player opens
+with TEST badge, video time advances, seek, speed 1.5x applied, quality +
+audio honestly disabled without provider levels/tracks, subtitle selection
+persists, subtitle offset control present, episode drawer + switch to ep.2,
+progress saved, Continue Watching row after close (progress saved on sheet
+close), personal calendar tab, profile create+switch (separate data),
+settings export/import/privacy controls, library sort/search, Movies browse,
+EN/FR LTR + AR RTL, no horizontal overflow at 320/360/390/412/768/1280,
+manifest valid, SW registered, zero page errors.
+Bugs found+fixed during QA: progress lost on player close; desktop topnav
+overflow; autoplay-countdown/pause/spinner null-DOM errors after sheet
+close; "episode null" chip for Kitsu nextRelease without episode number.
+Not tested: real Android device, real licensed provider playback (none
+configured), Google OAuth (no Supabase credentials), AniList from a user
+device (403 from sandbox; Kitsu fallback covers), PiP/orientation/
+gestures on hardware (capability-gated code paths).
+
+---
 # ANIME X — Testing report (v3.0.0, 2026-12-30)
 
 ## Data sources — verified live from the sandbox (curl/urllib)

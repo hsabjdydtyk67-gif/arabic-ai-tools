@@ -204,6 +204,47 @@ google_setup_needed:'La connexion Google nécessite d’abord Supabase (étapes 
 data_source:'Source de données',source_note:'Métadonnées AniList, avec repli automatique Kitsu puis Jikan.',
 stats_hours:'Minutes regardées (approx.)',custom_watchlists:'Listes personnalisées'});
 
+/* v4 strings */
+Object.assign(STR.ar,{discover:'اكتشف',movies:'الأفلام',top10:'أفضل 10 أنمي',currently_airing:'يُعرض حالياً',because_watched:'لأنك شاهدت',anime_movies:'أفلام أنمي',
+arabic_dubbed:'مدبلج بالعربية',arabic_subtitled:'مترجم بالعربية',arabic_avail_note:'الدبلجة/الترجمة العربية تظهر هنا فقط عندما يؤكدها مزوّد مرخّص بمسارات صوت/ترجمة عربية حقيقية. لا مصدر بيانات حالي يؤكدها، لذلك لا ندّعي توفرها.',
+avail_full:'قابل للمشاهدة',avail_trailer:'تريلر فقط',avail_metadata:'معلومات فقط',avail_none:'غير متاح',mark_watched:'✓ شاهدته',view_episodes:'عرض الحلقات',
+age_rating:'التصنيف العمري',duration_min:'دقيقة',watched:'شوهدت',partial:'قيد المشاهدة',audio_avail:'الصوت المتاح',quality_avail:'الجودات المتاحة',
+profiles:'الملفات الشخصية',new_profile:'ملف جديد',switch_profile:'تبديل',profile_pin:'رمز PIN (اختياري)',enter_pin:'أدخل PIN',wrong_pin:'PIN خاطئ',
+surprise_me:'🎲 فاجئني',find_similar:'ابحث عن مشابه',by_mood:'حسب المزاج',short_anime:'أنمي قصير (≤13 حلقة)',long_anime:'أنمي طويل (≥50 حلقة)',
+recently_released:'صدر مؤخراً',most_anticipated:'الأكثر ترقباً',trending_searches:'عمليات بحث رائجة',suggestions:'اقتراحات',
+mood_happy:'😄 سعيد',mood_sad:'😢 حزين',mood_excited:'🔥 متحمس',mood_calm:'🌙 هادئ',mood_thrill:'😱 إثارة',mood_romantic:'💜 رومانسي',
+assistant:'مساعد الاكتشاف',assistant_q1:'ما مزاجك؟',assistant_q2:'كم تريد أن يكون العمل؟',assistant_q3:'نوع مفضل؟',assistant_result:'اخترنا لك',
+diagnostics:'تشخيص الشبكة',diag_online:'الاتصال',diag_latency:'زمن الاستجابة',diag_ok:'يعمل',diag_fail:'لا يستجيب من هذا الجهاز',
+privacy:'الخصوصية',clear_history:'مسح سجل المشاهدة',clear_search:'مسح سجل البحث',export_library:'تصدير/نسخ احتياطي للمكتبة',import_library:'استيراد المكتبة',
+personal_calendar:'تقويمي الشخصي (عناوين أتابعها)',all_releases:'كل الإصدارات',content_alerts:'تنبيهات التوفر',sub_offset:'مزامنة الترجمة (ثوانٍ)',
+player_error:'تعذّر تشغيل هذا المصدر',retry_playback:'إعادة محاولة التشغيل',swipe_hint:'اسحب أفقياً للتنقل بين الحلقات',library:'مكتبتي',watch_history:'سجل المشاهدة'});
+Object.assign(STR.en,{discover:'Discover',movies:'Movies',top10:'Top 10 Anime',currently_airing:'Currently Airing',because_watched:'Because You Watched',anime_movies:'Anime Movies',
+arabic_dubbed:'Arabic Dubbed',arabic_subtitled:'Arabic Subtitled',arabic_avail_note:'Arabic dub/sub rows appear only when a licensed provider confirms real Arabic audio/subtitle tracks. No current data source confirms them, so we do not claim availability.',
+avail_full:'Playable',avail_trailer:'Trailer only',avail_metadata:'Metadata only',avail_none:'Not available',mark_watched:'✓ Mark as Watched',view_episodes:'View Episodes',
+age_rating:'Age classification',duration_min:'min',watched:'Watched',partial:'Partially watched',audio_avail:'Available audio',quality_avail:'Available qualities',
+profiles:'Profiles',new_profile:'New profile',switch_profile:'Switch',profile_pin:'PIN (optional)',enter_pin:'Enter PIN',wrong_pin:'Wrong PIN',
+surprise_me:'🎲 Surprise Me',find_similar:'Find Similar',by_mood:'Anime by Mood',short_anime:'Short anime (≤13 eps)',long_anime:'Long anime (≥50 eps)',
+recently_released:'Recently Released',most_anticipated:'Most Anticipated',trending_searches:'Trending searches',suggestions:'Suggestions',
+mood_happy:'😄 Happy',mood_sad:'😢 Sad',mood_excited:'🔥 Excited',mood_calm:'🌙 Calm',mood_thrill:'😱 Thriller',mood_romantic:'💜 Romantic',
+assistant:'Discovery Assistant',assistant_q1:'What is your mood?',assistant_q2:'How long should it be?',assistant_q3:'Favorite genre?',assistant_result:'Picked for you',
+diagnostics:'Network Diagnostics',diag_online:'Connection',diag_latency:'Latency',diag_ok:'Working',diag_fail:'Not responding from this device',
+privacy:'Privacy',clear_history:'Clear watch history',clear_search:'Clear search history',export_library:'Export / backup library',import_library:'Import library',
+personal_calendar:'My calendar (followed titles)',all_releases:'All releases',content_alerts:'Availability alerts',sub_offset:'Subtitle timing offset (seconds)',
+player_error:'This source could not be played',retry_playback:'Retry playback',swipe_hint:'Swipe horizontally to switch episodes',library:'My Library',watch_history:'Watch History'});
+Object.assign(STR.fr,{discover:'Découvrir',movies:'Films',top10:'Top 10 Anime',currently_airing:'En cours de diffusion',because_watched:'Parce que vous avez regardé',anime_movies:'Films d’anime',
+arabic_dubbed:'Doublé en arabe',arabic_subtitled:'Sous-titré en arabe',arabic_avail_note:'Le doublage/sous-titrage arabe n’apparaît que lorsqu’un fournisseur licencié confirme de vraies pistes arabes. Aucune source actuelle ne le confirme.',
+avail_full:'Regardable',avail_trailer:'Bande-annonce',avail_metadata:'Métadonnées',avail_none:'Indisponible',mark_watched:'✓ Marquer comme vu',view_episodes:'Voir les épisodes',
+age_rating:'Classification d’âge',duration_min:'min',watched:'Vu',partial:'Partiellement vu',audio_avail:'Audio disponible',quality_avail:'Qualités disponibles',
+profiles:'Profils',new_profile:'Nouveau profil',switch_profile:'Changer',profile_pin:'PIN (optionnel)',enter_pin:'Entrez le PIN',wrong_pin:'PIN incorrect',
+surprise_me:'🎲 Surprends-moi',find_similar:'Trouver similaire',by_mood:'Anime par humeur',short_anime:'Anime court (≤13 ép.)',long_anime:'Anime long (≥50 ép.)',
+recently_released:'Sorti récemment',most_anticipated:'Le plus attendu',trending_searches:'Recherches tendance',suggestions:'Suggestions',
+mood_happy:'😄 Joyeux',mood_sad:'😢 Triste',mood_excited:'🔥 Excité',mood_calm:'🌙 Calme',mood_thrill:'😱 Thriller',mood_romantic:'💜 Romantique',
+assistant:'Assistant découverte',assistant_q1:'Quelle est votre humeur ?',assistant_q2:'Quelle longueur ?',assistant_q3:'Genre préféré ?',assistant_result:'Choisi pour vous',
+diagnostics:'Diagnostic réseau',diag_online:'Connexion',diag_latency:'Latence',diag_ok:'Fonctionne',diag_fail:'Ne répond pas depuis cet appareil',
+privacy:'Confidentialité',clear_history:'Effacer l’historique',clear_search:'Effacer les recherches',export_library:'Exporter / sauvegarder',import_library:'Importer la bibliothèque',
+personal_calendar:'Mon calendrier (titres suivis)',all_releases:'Toutes les sorties',content_alerts:'Alertes de disponibilité',sub_offset:'Décalage des sous-titres (secondes)',
+player_error:'Cette source ne peut pas être lue',retry_playback:'Réessayer la lecture',swipe_hint:'Balayez horizontalement pour changer d’épisode',library:'Ma bibliothèque',watch_history:'Historique'});
+
 let lang=localStorage.getItem('animex_lang')||'ar';
 window.I18N={
   get lang(){return lang},

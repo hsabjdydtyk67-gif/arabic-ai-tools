@@ -17,10 +17,11 @@ const defaults={
     quality:'auto',audioLang:'ja',autoSkipIntro:false,rememberPos:true,defaultSpeed:1,
     theme:'dark',accent:'purple',density:'comfortable',dataSaver:false,
     brightness:100,volume:100,notifEpisodes:true,notifNews:false,textSize:100,readerDir:'rtl',readerBrightness:100,
-    /* v3 */ parental:'off',notifSeasons:true,notifChapters:true},
+    /* v3 */ parental:'off',notifSeasons:true,notifChapters:true,subOffset:0,privacyHistory:true},
   admin:{featuredIds:[],announcement:'',hiddenGenres:[],providers:[]},
   searchHistory:[],guest:false,cloudSession:null,
-  favCharacters:{},recentlyViewed:[],feedback:[],watchTogether:null,
+  favCharacters:{},recentlyViewed:[],feedback:[],watchTogether:null,lastSeason:{},
+  profiles:[{id:'default',name:'Guest',avatar:'👤',pinHash:null}],activeProfile:'default',profileData:{},
   errors:[]
 };
 let state;
@@ -33,6 +34,10 @@ if(state.guest===undefined)state.guest=false;
 if(!state.favCharacters)state.favCharacters={};
 if(!Array.isArray(state.recentlyViewed))state.recentlyViewed=[];
 if(!Array.isArray(state.feedback))state.feedback=[];
+if(!state.lastSeason)state.lastSeason={};
+if(!Array.isArray(state.profiles)||!state.profiles.length)state.profiles=[{id:'default',name:'Guest',avatar:'👤',pinHash:null}];
+if(!state.activeProfile)state.activeProfile='default';
+if(!state.profileData)state.profileData={};
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}}
 async function hash(pw){
   if(crypto&&crypto.subtle){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('animex:'+pw));
@@ -93,6 +98,7 @@ window.Store={
     save();return !!state.favCharacters[c.id];
   },
   pushViewed(media){
+    if(state.settings.privacyHistory===false)return;
     const s=snap(media);
     state.recentlyViewed=[s,...state.recentlyViewed.filter(x=>x.id!==s.id)].slice(0,24);
     save();
@@ -103,10 +109,50 @@ window.Store={
   },
   addSearch(q){q=(q||'').trim();if(!q)return;
     state.searchHistory=[q,...state.searchHistory.filter(x=>x!==q)].slice(0,12);save();},
+  /* --- v4 local profiles: separate history/preferences per profile.
+     Active profile's slices live at top level; switching snapshots them. --- */
+  profile(){return state.profiles.find(x=>x.id===state.activeProfile)||state.profiles[0];},
+  _slices:['lists','favorites','watchProgress','readProgress','bookmarks','collections','history','settings','searchHistory','favCharacters','recentlyViewed','lastSeason'],
+  _snapshot(){const o={};for(const k of this._slices)o[k]=JSON.parse(JSON.stringify(state[k]));return o;},
+  async createProfile(name,avatar,pin){
+    name=(name||'').trim();if(!name||state.profiles.length>=6)throw new Error('invalid');
+    const prof={id:'p'+Date.now(),name,avatar:avatar||'🦊',pinHash:pin?await hash('pin:'+pin):null};
+    state.profiles.push(prof);save();return prof;},
+  async switchProfile(id,pin){
+    const prof=state.profiles.find(x=>x.id===id);if(!prof)throw new Error('nouser');
+    if(prof.pinHash&&prof.pinHash!==await hash('pin:'+(pin||'')))throw new Error('badpin');
+    state.profileData[state.activeProfile]=this._snapshot();
+    state.activeProfile=id;
+    const data=state.profileData[id];
+    if(data)for(const k of this._slices)if(data[k]!==undefined)state[k]=JSON.parse(JSON.stringify(data[k]));
+    else{for(const k of ['lists','favorites','watchProgress','readProgress','bookmarks','favCharacters','lastSeason'])state[k]={};
+      for(const k of ['collections','history','searchHistory','recentlyViewed'])state[k]=[];}
+    state.settings=Object.assign({},defaults.settings,state.settings||{});
+    save();return prof;},
+  async setProfilePin(id,pin){
+    const prof=state.profiles.find(x=>x.id===id);if(!prof)throw new Error('nouser');
+    prof.pinHash=pin?await hash('pin:'+pin):null;save();},
+  deleteProfile(id){
+    if(id==='default'||id===state.activeProfile)return false;
+    state.profiles=state.profiles.filter(x=>x.id!==id);delete state.profileData[id];save();return true;},
+  exportLibrary(){
+    return JSON.stringify({app:'ANIME X',version:'4.0.0',exportedAt:new Date().toISOString(),
+      profile:this.profile().name,lists:state.lists,favorites:state.favorites,
+      watchProgress:state.watchProgress,readProgress:state.readProgress,
+      collections:state.collections,settings:state.settings,
+      favCharacters:state.favCharacters},null,2);},
+  importLibrary(json){
+    const d=JSON.parse(json);
+    if(!d||d.app!=='ANIME X')throw new Error('invalid');
+    for(const k of ['lists','favorites','watchProgress','readProgress','collections','favCharacters'])
+      if(d[k]!==undefined)state[k]=d[k];
+    if(d.settings)state.settings=Object.assign({},defaults.settings,d.settings);
+    save();},
   logError(msg){state.errors.unshift({msg:String(msg).slice(0,300),at:Date.now()});state.errors=state.errors.slice(0,50);save();}
 };
 function snap(m){return{id:m.id,type:m.type,title:m.title,cover:m.cover,coverMedium:m.coverMedium||'',banner:m.banner,score:m.score,year:m.year,genres:m.genres,status:m.status,episodes:m.episodes,chapters:m.chapters,format:m.format,country:m.country,ageRating:m.ageRating||null,classic:m.classic||null};}
 function pushHist(kind,m){
+  if(state.settings.privacyHistory===false)return;
   state.history=state.history.filter(h=>!(h.kind===kind&&h.id===m.id));
   state.history.unshift({kind,id:m.id,title:(m.title&&(m.title.english||m.title.romaji))||'',at:Date.now()});
   state.history=state.history.slice(0,60);

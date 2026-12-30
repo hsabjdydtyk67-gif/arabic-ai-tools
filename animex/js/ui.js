@@ -19,11 +19,34 @@ function card(m,extra){
     m.type==='MANGA'?(m.chapters?m.chapters+' '+I18N.t('chapters'):''):(m.episodes?m.episodes+' '+I18N.t('episodes'):'')]
     .filter(Boolean).join(' · ');
   return `<a class="card" href="#/title/${encodeURIComponent(m.id)}" aria-label="${esc(t)}">
-    <div class="cover">${cover(m)?`<img loading="lazy" src="${esc(cover(m))}" alt="${esc(t)}" onerror="this.style.display='none'">`:''}
+    <div class="cover">${cover(m)?`<img loading="lazy" decoding="async" src="${esc(cover(m))}" alt="${esc(t)}" onerror="this.style.display='none'">`:''}
     ${m.score?`<span class="score">★ ${(m.score/10).toFixed(1)}</span>`:''}
+    ${availBadge(m)}
     ${m.status?`<span class="status">${esc(statusLabel(m.status))}</span>`:''}</div>
     <div class="card-body"><div class="card-title">${esc(t)}</div>
     <div class="card-sub">${esc(meta)}</div>${extra||''}</div></a>`;
+}
+function availBadge(m){
+  if(!window.Providers||!Providers.availability)return '';
+  const a=Providers.availability(m);
+  const map={full:['▶','avail_full','full'],trailer:['🎬','avail_trailer','trailer'],
+             metadata:['ℹ️','avail_metadata','meta'],none:['—','avail_none','none']};
+  const e=map[a];if(!e)return '';
+  return `<span class="avail-badge ${e[2]}" title="${esc(I18N.t(e[1]))}">${e[0]} ${esc(I18N.t(e[1]))}</span>`;
+}
+/* Top 10: ranked layout with big outlined numbers (original design). */
+function top10(titleText,items){
+  if(!items||!items.length)return '';
+  return `<section class="section"><div class="section-head"><h2>${esc(titleText)}</h2></div>
+  <div class="rail top10-rail">${items.slice(0,10).map((m,i)=>`
+    <div class="top10-item"><span class="top10-num" aria-hidden="true">${i+1}</span>${card(m)}</div>`).join('')}</div></section>`;
+}
+/* Lazy rail: skeleton placeholder filled by IntersectionObserver in app.js,
+   so posters/sections below the fold are not fetched/rendered at once. */
+function lazyRail(id,titleText){
+  return `<section class="section lazy-rail" data-lazy="${esc(id)}">
+    <div class="section-head"><h2>${esc(titleText)}</h2></div>
+    <div class="rail">${'<div class="skeleton sk-card"></div>'.repeat(6)}</div></section>`;
 }
 function rail(titleText,items,extraFn){
   if(!items||!items.length)return '';
@@ -58,7 +81,7 @@ function sheet(html){
   root.querySelector('.sheet-back').addEventListener('click',e=>{if(e.target.classList.contains('sheet-back'))closeSheet();});
   const f=root.querySelector('input,select,textarea,button:not([data-close])');if(f)f.focus();
 }
-function closeSheet(){document.getElementById('sheet-root').innerHTML='';}
+function closeSheet(){document.dispatchEvent(new CustomEvent('animex:sheetclose'));document.getElementById('sheet-root').innerHTML='';}
 function share(m){
   const url=location.origin+location.pathname+'#/title/'+encodeURIComponent(m.id);
   const text=title(m)+' — ANIME X';
@@ -66,5 +89,5 @@ function share(m){
   else if(navigator.clipboard)navigator.clipboard.writeText(url).then(()=>toast('🔗 '+url));
   else toast(url);
 }
-window.UI={esc,title,cover,statusLabel,card,rail,grid,loading,skeletonRail,emptyPanel,state,errorState,toast,sheet,closeSheet,share};
+window.UI={esc,title,cover,statusLabel,card,rail,grid,loading,skeletonRail,emptyPanel,state,errorState,toast,sheet,closeSheet,share,availBadge,top10,lazyRail};
 })();

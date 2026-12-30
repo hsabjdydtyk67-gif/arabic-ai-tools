@@ -55,6 +55,8 @@ async function resolveWithProvider(p,media,episode){
 }
 /* Returns a playable source object, or null when no authorized provider
    can play this episode in-app. Never fabricates a URL. */
+/* Provider fallback chain: providers are tried in config order; a
+   failing/unavailable provider falls through to the next authorized one. */
 async function resolvePlayback(media,episode){
   for(const p of configured()){
     try{
@@ -64,5 +66,31 @@ async function resolvePlayback(media,episode){
   }
   return null;
 }
-window.Providers={configured,resolvePlayback,testSource,TEST_STREAM};
+/* v4 availability status — honest, per title:
+   'full'     playable in-app (public-domain classic, or a configured
+              licensed provider — provider presence is necessary but the
+              per-episode resolve still decides actual playback)
+   'trailer'  official trailer embed only
+   'metadata' metadata + external legal links only
+   'none'     not currently available */
+function availability(m){
+  if(!m)return 'none';
+  if(m.classic)return 'full';
+  if(m.type==='ANIME'&&configured().length)return 'full';
+  if(m.trailer&&m.trailer.youtubeId)return 'trailer';
+  if((m.externalLinks||[]).length||m.description)return 'metadata';
+  return 'none';
+}
+/* Language/region availability is only claimed from provider data.
+   Returns nulls when no authorized provider declares tracks. */
+function languageAvailability(m){
+  const provs=configured();
+  const audio=[...new Set(provs.flatMap(p=>p.audioLanguages||[]))];
+  const subs=[...new Set(provs.flatMap(p=>p.subtitleLanguages||[]))];
+  const regions=[...new Set(provs.flatMap(p=>p.regions||[]))];
+  return {audio:audio.length?audio:null,subtitles:subs.length?subs:null,
+          regions:regions.length?regions:null,
+          arabicDub:audio.includes('ar'),arabicSub:subs.includes('ar')};
+}
+window.Providers={configured,resolvePlayback,testSource,TEST_STREAM,availability,languageAvailability};
 })();
